@@ -408,14 +408,17 @@ const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), ledSta
 ledStatus.position.set(0.96, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
-// --- 7. VARAL DUPLO COM POSTES E BASE DE APOIO (SEM PARECER FLUTUANDO) ---
+// --- 7. VARAL DUPLO COM PÉ ASSENTADO NA MESA ---
 const lineGroup = new THREE.Group();
 lineGroup.position.set(1.55, 3.55, -1.75);
 scene.add(lineGroup);
 
 const poleSpanX = 2.15;
-const poleHeight = 3.55;
-const poleCenterY = -1.05;
+// Base do pé assentada em y = 0 do mundo (lineGroup.y = 3.55 -> footBottomLocalY = -3.55)
+const footBottomLocalY = -3.55;
+const poleTopLocalY = 1.65;
+const poleHeight = poleTopLocalY - footBottomLocalY;
+const poleCenterY = (footBottomLocalY + poleTopLocalY) * 0.5;
 
 [-poleSpanX, poleSpanX].forEach((px) => {
     const poleMesh = new THREE.Mesh(
@@ -434,23 +437,24 @@ const poleCenterY = -1.05;
         new THREE.SphereGeometry(0.075, 16, 16),
         brushedGoldMat
     );
-    topCap.position.set(px, poleCenterY + poleHeight / 2 + 0.02, -0.02);
+    topCap.position.set(px, poleTopLocalY + 0.02, -0.02);
     lineGroup.add(topCap);
 
-    // Base/pedestal na parte inferior do poste para apoiar no cenário
+    // Pé largo e pesado apoiado diretamente na superfície da mesa
     const baseFoot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.22, 0.1, 20),
+        new THREE.CylinderGeometry(0.24, 0.3, 0.14, 24),
         matteDarkMat
     );
-    baseFoot.position.set(px, poleCenterY - poleHeight / 2, -0.02);
+    baseFoot.position.set(px, footBottomLocalY + 0.07, -0.02);
     baseFoot.receiveShadow = true;
+    baseFoot.castShadow = true;
     lineGroup.add(baseFoot);
 
     const baseRing = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11, 0.13, 0.06, 20),
+        new THREE.CylinderGeometry(0.14, 0.17, 0.07, 24),
         brushedGoldMat
     );
-    baseRing.position.set(px, poleCenterY - poleHeight / 2 + 0.06, -0.02);
+    baseRing.position.set(px, footBottomLocalY + 0.17, -0.02);
     lineGroup.add(baseRing);
 });
 
@@ -782,7 +786,6 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
 
 function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
-    // Começa bem de baixo dentro da fenda e sobe reto sem pular
     const startLocal = new THREE.Vector3(0.18, 1.05, -0.16);
     const endLocal = new THREE.Vector3(0.18, 2.15, 0.04);
 
@@ -945,7 +948,6 @@ function animate() {
         if (job.phase === 'ejecting') {
             job.progress += dt / 1.75;
             const t = Math.min(job.progress, 1);
-            // Movimento suave sem "pulo" no início
             const smooth = t * t * (3 - 2 * t);
 
             printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.002;
