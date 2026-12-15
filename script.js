@@ -28,6 +28,7 @@ const STANDARD_COOLDOWN_MS = 15000;
 const INTER_PRINT_DELAY_MS = 650;
 const MAX_LINE_PHOTOS = 6;
 const DEMO_INTERVAL_MS = 4800;
+const AVATAR_TIMEOUT_MS = 2500;
 
 let totalImpressas = 0;
 let isPrinting = false;
@@ -36,6 +37,8 @@ let isDemoMode = false;
 let audioCtx = null;
 let cooldownTimer = null;
 let demoTimer = null;
+let activeSocket = null;
+let socketReconnectTimer = null;
 
 const queue = [];
 const linePolaroids = [];
@@ -361,13 +364,34 @@ function truncateText(ctx, text, maxWidth) {
     return `${trimmed}…`;
 }
 
-function loadImageSafe(url) {
+function loadImageSafe(url, timeoutMs = AVATAR_TIMEOUT_MS) {
     return new Promise((resolve) => {
         if (!url) return resolve(null);
+        let settled = false;
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
+
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            img.src = '';
+            resolve(null);
+        }, timeoutMs);
+
+        img.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(img);
+        };
+
+        img.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(null);
+        };
+
         img.src = url;
     });
 }
@@ -552,8 +576,17 @@ function playShutterSound() {
 // --- 9. FILA COM PRIORIDADE, COOLDOWN E CICLO 3D ---
 let activePrintJob = null;
 
+function pruneCooldownMap(now = Date.now()) {
+    for (const [user, ts] of recentStandardUsers.entries()) {
+        if (now - ts >= STANDARD_COOLDOWN_MS * 2) {
+            recentStandardUsers.delete(user);
+        }
+    }
+}
+
 function updateQueueUI() {
-    document.getElementById('queue-status').textContent = `Fila: ${queue.length}`;
+    const nextLabel = queue.length > 0 ? ` • Próximo: ${truncateTextOled(queue[0].nome)}` : '';
+    document.getElementById('queue-status').textContent = `Fila: ${queue.length}${nextLabel}`;
     document.getElementById('total-printed').textContent = `${totalImpressas} FOTOS`;
     if (!isPrinting) setIdleOled();
 }
@@ -580,8 +613,10 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
     );
     const foto = customPhoto || avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
 
+    const now = Date.now();
+    pruneCooldownMap(now);
+
     if (validTier === 'standard') {
-        const now = Date.now();
         const lastSeen = recentStandardUsers.get(nome) || 0;
         if (now - lastSeen < STANDARD_COOLDOWN_MS) {
             return false;
@@ -662,6 +697,18 @@ function layoutClothesline() {
     });
 }
 
+function disposePolaroidEntry(entry) {
+    if (!entry || !entry.mesh) return;
+    lineGroup.remove(entry.mesh);
+    entry.mesh.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+            if (child.material.map) child.material.map.dispose();
+            child.material.dispose();
+        }
+    });
+}
+
 function attachToClothesline(cardMesh, tier) {
     const clipColor = tier === 'vip' ? 0xffd700 : (tier === 'rose' ? 0xff4d8d : 0xd9a441);
     const clipMat = new THREE.MeshStandardMaterial({
@@ -684,9 +731,7 @@ function attachToClothesline(cardMesh, tier) {
 
     if (linePolaroids.length > MAX_LINE_PHOTOS) {
         const removed = linePolaroids.pop();
-        lineGroup.remove(removed.mesh);
-        removed.mesh.geometry.dispose();
-        removed.mesh.material.dispose();
+        disposePolaroidEntry(removed);
     }
 
     layoutClothesline();
@@ -800,7 +845,7 @@ function animate() {
 }
 animate();
 
-// --- 11. CONTROLES, MODO DEMO E PONTE DE EVENTOS ---
+// --- 11. CONTROLES, MODO DEMO, WEBSOCKET E PONTE DE EVENTOS ---
 function syncHeaderBadges() {
     const brandPill = document.getElementById('brand-pill');
     const brandText = document.getElementById('brand-status-text');
@@ -859,6 +904,55 @@ function setDemoMode(enabled) {
     syncHeaderBadges();
 }
 
+function handleIncomingPayload(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.type === 'LIVE_PRINTER_EVENT' || payload.tier || payload.username) {
+        enqueuePrint(payload.tier, payload.badge, payload.username, payload.avatar);
+    } else if (payload.type === 'LIVE_PRINTER_PAUSE') {
+        if (Boolean(payload.paused) !== isPaused) togglePauseState();
+    } else if (payload.type === 'LIVE_PRINTER_DEMO') {
+        setDemoMode(Boolean(payload.enabled));
+    }
+}
+
+function connectWebSocket(url) {
+    if (socketReconnectTimer) {
+        clearTimeout(socketReconnectTimer);
+        socketReconnectTimer = null;
+    }
+    if (activeSocket) {
+        activeSocket.onclose = null;
+        activeSocket.close();
+        activeSocket = null;
+    }
+    if (!url) return;
+
+    try {
+        const ws = new WebSocket(url);
+        activeSocket = ws;
+
+        ws.onmessage = (event) => {
+            try {
+                const parsed = JSON.parse(event.data);
+                handleIncomingPayload(parsed);
+            } catch (_) {
+                // Ignora mensagens não-JSON
+            }
+        };
+
+        ws.onclose = () => {
+            activeSocket = null;
+            socketReconnectTimer = setTimeout(() => connectWebSocket(url), 4000);
+        };
+
+        ws.onerror = () => {
+            ws.close();
+        };
+    } catch (_) {
+        // Falha silenciosa para não interromper o estúdio 3D
+    }
+}
+
 window.addEventListener('resize', () => {
     const camCfg = getCameraConfig();
     camera.fov = camCfg.fov;
@@ -886,15 +980,7 @@ document.getElementById('toggle-hud').addEventListener('click', () => {
 });
 
 window.addEventListener('message', (event) => {
-    const data = event.data;
-    if (!data || typeof data !== 'object') return;
-    if (data.type === 'LIVE_PRINTER_EVENT') {
-        enqueuePrint(data.tier, data.badge, data.username, data.avatar);
-    } else if (data.type === 'LIVE_PRINTER_PAUSE') {
-        if (Boolean(data.paused) !== isPaused) togglePauseState();
-    } else if (data.type === 'LIVE_PRINTER_DEMO') {
-        setDemoMode(Boolean(data.enabled));
-    }
+    handleIncomingPayload(event.data);
 });
 
 window.LivePrinter = {
@@ -910,5 +996,8 @@ window.LivePrinter = {
     clearQueue() {
         queue.length = 0;
         updateQueueUI();
+    },
+    connectSocket(url) {
+        connectWebSocket(url);
     }
 };
