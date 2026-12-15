@@ -46,14 +46,14 @@ const recentStandardUsers = new Map();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0b09);
-scene.fog = new THREE.FogExp2(0x0c0b09, 0.018);
+scene.fog = new THREE.FogExp2(0x0c0b09, 0.016);
 
 function getCameraConfig() {
     const portrait = window.innerHeight > window.innerWidth;
     return {
         fov: portrait ? 54 : 42,
-        pos: portrait ? [0, 3.6, 11.4] : [0.45, 2.95, 9.6],
-        targetX: portrait ? 0 : 0.55,
+        pos: portrait ? [0, 3.5, 11.6] : [0.25, 2.85, 9.8],
+        targetX: portrait ? 0 : 0.35,
         targetY: portrait ? 1.85 : 1.55
     };
 }
@@ -69,8 +69,7 @@ camera.position.set(...initialCam.pos);
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
-    powerPreference: 'high-performance',
-    localClippingEnabled: true
+    powerPreference: 'high-performance'
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -172,7 +171,7 @@ slotGlowLight.position.set(-1.95, 1.65, -0.45);
 scene.add(slotGlowLight);
 
 // --- 4. MESA QUENTE DE ESTÚDIO E PARTÍCULAS ---
-const tableGeo = new THREE.CylinderGeometry(10.5, 10.5, 0.4, 64);
+const tableGeo = new THREE.CylinderGeometry(11.0, 11.0, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
     color: 0x1a140e,
     roughness: 0.36,
@@ -251,9 +250,10 @@ function createRoundedBox(width, height, depth, radius, bevelSize, material) {
     return mesh;
 }
 
-// --- 6. IMPRESSORA COMPACTA REALISTA (EJEÇÃO PARA CIMA) ---
+// --- 6. IMPRESSORA COMPACTA REALISTA (EJEÇÃO NATURAL PARA CIMA) ---
+const basePrinterPos = new THREE.Vector3(-2.25, 0, -0.5);
 const printerGroup = new THREE.Group();
-printerGroup.position.set(-2.1, 0, -0.5);
+printerGroup.position.copy(basePrinterPos);
 printerGroup.rotation.y = 0.34;
 scene.add(printerGroup);
 
@@ -268,9 +268,9 @@ const satinWhiteMat = new THREE.MeshPhysicalMaterial({
 });
 
 const matteDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x191b22,
-    roughness: 0.45,
-    metalness: 0.35,
+    color: 0x222633,
+    roughness: 0.42,
+    metalness: 0.45,
     bumpMap: plasticBumpMap,
     bumpScale: 0.004
 });
@@ -331,6 +331,7 @@ const topGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.025, 0.04), to
 topGlowStrip.position.set(0.18, 1.28, -0.02);
 printerGroup.add(topGlowStrip);
 
+// Roletes superiores que giram enquanto a foto sobe
 const rollerGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.54, 20);
 rollerGeo.rotateZ(Math.PI / 2);
 const rollerFront = new THREE.Mesh(rollerGeo, brushedChromeMat);
@@ -340,6 +341,11 @@ printerGroup.add(rollerFront);
 const rollerBack = new THREE.Mesh(rollerGeo, brushedChromeMat);
 rollerBack.position.set(0.18, 1.29, -0.28);
 printerGroup.add(rollerBack);
+
+// Lábio frontal da fenda (cobre a base da foto enquanto ela emerge sem distorção)
+const frontSlotLip = createRoundedBox(1.68, 0.075, 0.09, 0.02, 0.01, satinWhiteMat);
+frontSlotLip.position.set(0.18, 1.275, -0.02);
+printerGroup.add(frontSlotLip);
 
 // Visor OLED inclinado
 const oledCanvas = document.createElement('canvas');
@@ -404,51 +410,55 @@ const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), ledSta
 ledStatus.position.set(0.96, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
-// --- 7. VARAL DUPLO COM OS DOIS PAUS / HASTES LATERAIS ---
+// --- 7. VARAL DUPLO COM OS DOIS PAUS BEM VISÍVEIS NA TELA ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(2.55, 3.85, -2.1);
+lineGroup.position.set(1.55, 3.45, -1.75);
 scene.add(lineGroup);
 
-const poleSpanX = 3.25;
-const poleHeight = 2.55;
-const poleCenterY = -0.55;
+const poleSpanX = 2.05;
+const poleHeight = 2.35;
+const poleCenterY = -0.45;
 
-// Dois paus/hastes metálicos de sustentação (esquerdo e direito) + ponteiras douradas
+// Dois paus/hastes robustos nas pontas esquerda e direita, com base e ponteira dourada
 [-poleSpanX, poleSpanX].forEach((px) => {
     const poleMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.055, poleHeight, 16),
-        matteDarkMat
+        new THREE.CylinderGeometry(0.055, 0.065, poleHeight, 18),
+        new THREE.MeshStandardMaterial({
+            color: 0x3a4154,
+            roughness: 0.35,
+            metalness: 0.75
+        })
     );
-    poleMesh.position.set(px, poleCenterY, -0.04);
+    poleMesh.position.set(px, poleCenterY, -0.02);
     poleMesh.castShadow = true;
     lineGroup.add(poleMesh);
 
     const topCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.06, 14, 14),
+        new THREE.SphereGeometry(0.075, 16, 16),
         brushedGoldMat
     );
-    topCap.position.set(px, poleCenterY + poleHeight / 2, -0.04);
+    topCap.position.set(px, poleCenterY + poleHeight / 2 + 0.02, -0.02);
     lineGroup.add(topCap);
 
     const bottomCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.075, 0.1, 16),
+        new THREE.CylinderGeometry(0.08, 0.09, 0.12, 18),
         brushedGoldMat
     );
-    bottomCap.position.set(px, poleCenterY - poleHeight / 2, -0.04);
+    bottomCap.position.set(px, poleCenterY - poleHeight / 2 - 0.02, -0.02);
     lineGroup.add(bottomCap);
 });
 
 function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     const wireCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-xSpan, yOffset + 0.14, zOffset),
+        new THREE.Vector3(-xSpan, yOffset + 0.12, zOffset),
         new THREE.Vector3(-xSpan * 0.5, yOffset - sag * 0.6, zOffset),
         new THREE.Vector3(0, yOffset - sag, zOffset),
         new THREE.Vector3(xSpan * 0.5, yOffset - sag * 0.6, zOffset),
-        new THREE.Vector3(xSpan, yOffset + 0.14, zOffset)
+        new THREE.Vector3(xSpan, yOffset + 0.12, zOffset)
     ]);
 
     const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(wireCurve, 44, 0.014, 8, false),
+        new THREE.TubeGeometry(wireCurve, 44, 0.015, 8, false),
         new THREE.MeshStandardMaterial({
             color: 0xffdfa0,
             emissive: 0xffa62b,
@@ -470,8 +480,8 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     return wireCurve;
 }
 
-const topWireCurve = buildClotheslineWire(0.35, -0.04, poleSpanX, 0.14);
-const bottomWireCurve = buildClotheslineWire(-1.15, -0.04, poleSpanX, 0.14);
+const topWireCurve = buildClotheslineWire(0.32, -0.02, poleSpanX, 0.12);
+const bottomWireCurve = buildClotheslineWire(-1.02, -0.02, poleSpanX, 0.12);
 
 // --- 8. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
 function sanitizeHandle(rawName) {
@@ -701,7 +711,7 @@ function playShutterSound() {
     osc.stop(now + 0.18);
 }
 
-// --- 11. FILA, EJEÇÃO NATURAL PARA CIMA E VARAL DUPLO ---
+// --- 11. FILA, DESLIZAMENTO NATURAL PARA CIMA E VARAL DUPLO ---
 let activePrintJob = null;
 
 function pruneCooldownMap(now = Date.now()) {
@@ -764,23 +774,15 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
     return true;
 }
 
-function getSlotFeedGeometry() {
+function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
-    // Altura de corte na boca da fenda superior: tudo abaixo disso fica escondido dentro da impressora
-    const mouthLocal = new THREE.Vector3(0.18, 1.30, -0.16);
-    const mouthWorld = printerGroup.localToWorld(mouthLocal.clone());
-
-    const clipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -mouthWorld.y);
-
-    // Centro da carta quando totalmente oculta dentro da fenda vs totalmente ejetada para cima
-    const cardHeight = 1.44;
-    const hiddenCenterLocal = new THREE.Vector3(0.18, 1.30 - cardHeight * 0.52, -0.16);
-    const ejectedCenterLocal = new THREE.Vector3(0.18, 1.30 + cardHeight * 0.52 + 0.08, 0.06);
+    // Altura da foto: 1.48. Começa parcialmente emergindo da fenda e sobe reta sem esticar
+    const startLocal = new THREE.Vector3(0.18, 1.56, -0.14);
+    const endLocal = new THREE.Vector3(0.18, 2.22, 0.04);
 
     return {
-        clipPlane,
-        startPos: printerGroup.localToWorld(hiddenCenterLocal),
-        ejectEndPos: printerGroup.localToWorld(ejectedCenterLocal),
+        startPos: printerGroup.localToWorld(startLocal.clone()),
+        ejectEndPos: printerGroup.localToWorld(endLocal.clone()),
         baseYaw: printerGroup.rotation.y
     };
 }
@@ -803,23 +805,21 @@ async function processNextPrint() {
     slotGlowLight.color.setHex(accentHex);
 
     const texture = await createPolaroidTexture(item);
-    const feed = getSlotFeedGeometry();
+    const slide = getSlotSlidePositions();
 
-    // Malha com mais segmentos para fazer uma curvatura sutil de papel real
-    const cardGeo = new THREE.PlaneGeometry(1.15, 1.44, 1, 20);
+    const cardGeo = new THREE.PlaneGeometry(1.18, 1.48, 1, 1);
     const cardMat = new THREE.MeshPhysicalMaterial({
         map: texture,
         roughness: item.tier === 'vip' ? 0.2 : 0.32,
         metalness: item.tier === 'vip' ? 0.32 : 0.04,
         clearcoat: 0.35,
-        side: THREE.DoubleSide,
-        clippingPlanes: [feed.clipPlane],
-        clipShadows: true
+        side: THREE.DoubleSide
     });
     const cardMesh = new THREE.Mesh(cardGeo, cardMat);
     cardMesh.castShadow = true;
-    cardMesh.position.copy(feed.startPos);
-    cardMesh.rotation.set(-0.18, feed.baseYaw, 0);
+    cardMesh.position.copy(slide.startPos);
+    cardMesh.rotation.set(-0.14, slide.baseYaw, 0);
+    // Escala 1:1 fixa desde o início para nunca parecer "desamassando" ou esticando
     cardMesh.scale.set(1, 1, 1);
     scene.add(cardMesh);
 
@@ -827,13 +827,12 @@ async function processNextPrint() {
 
     activePrintJob = {
         mesh: cardMesh,
-        material: cardMat,
         item,
         phase: 'ejecting',
         progress: 0,
-        startPos: feed.startPos,
-        ejectEndPos: feed.ejectEndPos,
-        baseYaw: feed.baseYaw
+        startPos: slide.startPos,
+        ejectEndPos: slide.ejectEndPos,
+        baseYaw: slide.baseYaw
     };
 }
 
@@ -853,15 +852,15 @@ function layoutClothesline() {
             const ratio = topCount === 1 ? 0.5 : idx / (topCount - 1);
             const t = 0.16 + ratio * 0.68;
             const pt = topWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.52, pt.z + 0.05);
-            entry.mesh.scale.setScalar(0.62);
+            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.46, pt.z + 0.04);
+            entry.mesh.scale.setScalar(0.56);
         } else {
             const bIdx = idx - topCount;
             const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
             const t = 0.16 + ratio * 0.68;
             const pt = bottomWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.52, pt.z + 0.05);
-            entry.mesh.scale.setScalar(0.62);
+            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.46, pt.z + 0.04);
+            entry.mesh.scale.setScalar(0.56);
         }
         entry.mesh.rotation.set(0, 0, 0);
     });
@@ -885,9 +884,10 @@ function attachToClothesline(cardMesh, tier) {
         new THREE.BoxGeometry(0.14, 0.22, 0.12),
         clipMat
     );
-    clip.position.set(0, 0.72, 0);
+    clip.position.set(0, 0.74, 0);
     cardMesh.add(clip);
 
+    // Mantém a posição exata na tela ao trocar de pai (scene -> lineGroup) sem piscada/salto
     scene.updateMatrixWorld(true);
     lineGroup.updateMatrixWorld(true);
     lineGroup.worldToLocal(cardMesh.position);
@@ -916,7 +916,6 @@ function scheduleNextPrint() {
 
 // --- 12. LOOP DE ANIMAÇÃO ---
 const clock = new THREE.Clock();
-const basePrinterPos = new THREE.Vector3(-2.1, 0, -0.5);
 
 function animate() {
     requestAnimationFrame(animate);
@@ -941,23 +940,19 @@ function animate() {
         if (job.phase === 'ejecting') {
             job.progress += dt / 1.65;
             const t = Math.min(job.progress, 1);
-            const ease = 1 - Math.pow(1 - t, 2.0);
+            // Desaceleração suave de rolete real (sem esticar geometria)
+            const easeOut = 1 - Math.pow(1 - t, 2.5);
 
-            printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.0025;
-            printerGroup.position.y = basePrinterPos.y + Math.cos(elapsed * 48) * 0.002;
-            rollerFront.rotation.x += dt * 16;
-            rollerBack.rotation.x += dt * 16;
+            printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.002;
+            printerGroup.position.y = basePrinterPos.y + Math.cos(elapsed * 48) * 0.0015;
+            rollerFront.rotation.x += dt * 15;
+            rollerBack.rotation.x += dt * 15;
 
-            // Deslizamento real para cima sem distorcer/desamassar a proporção da foto
-            job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, ease);
-            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.18, -0.05, ease);
+            job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, easeOut);
+            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.14, -0.04, easeOut);
 
             if (t >= 1) {
                 printerGroup.position.copy(basePrinterPos);
-                // Remove o plano de corte ao liberar a foto totalmente revelada
-                job.material.clippingPlanes = [];
-                job.material.needsUpdate = true;
-
                 job.phase = 'flying';
                 job.progress = 0;
                 job.flyStart = job.mesh.position.clone();
@@ -975,13 +970,13 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
-            const destWorld = new THREE.Vector3(1.2, 3.65, -2.05);
+            const destWorld = new THREE.Vector3(0.45, 3.25, -1.7);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
-            job.mesh.position.y += Math.sin(t * Math.PI) * 0.65;
-            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.05, 0, smooth);
+            job.mesh.position.y += Math.sin(t * Math.PI) * 0.55;
+            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.04, 0, smooth);
             job.mesh.rotation.y = THREE.MathUtils.lerp(job.baseYaw, 0, smooth);
-            job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.18;
-            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.62, smooth));
+            job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.16;
+            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.56, smooth));
 
             if (t >= 1) {
                 scene.remove(job.mesh);
