@@ -8,7 +8,7 @@
 }
 
 body {
-    background: #07070c;
+    background: #0a0b14;
     color: #ffffff;
     overflow: hidden;
     width: 100vw;
@@ -25,6 +25,12 @@ body {
     touch-action: none;
 }
 
+#canvas-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
 /* HUD Superior */
 .hud-top {
     position: fixed;
@@ -39,9 +45,9 @@ body {
 }
 
 .brand-pill {
-    background: rgba(15, 15, 25, 0.72);
+    background: rgba(15, 15, 25, 0.78);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 184, 0, 0.35);
+    border: 1px solid rgba(255, 184, 0, 0.4);
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 11px;
@@ -75,9 +81,9 @@ body {
 }
 
 .counter-badge {
-    background: rgba(15, 15, 25, 0.78);
+    background: rgba(15, 15, 25, 0.82);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 215, 0, 0.45);
+    border: 1px solid rgba(255, 215, 0, 0.5);
     color: #ffd700;
     padding: 6px 12px;
     border-radius: 999px;
@@ -89,8 +95,8 @@ body {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(20, 20, 32, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 20, 32, 0.85);
     backdrop-filter: blur(10px);
     color: #ffffff;
     font-size: 15px;
@@ -98,7 +104,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s ease, border-color 0.2s ease;
+    transition: transform 0.15s ease;
 }
 
 .btn-icon:active {
@@ -129,7 +135,7 @@ body {
 
 .stage-callout p {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.85);
     margin-top: 2px;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
@@ -142,7 +148,7 @@ body {
     transform: translateX(-50%);
     width: calc(100% - 24px);
     max-width: 480px;
-    background: rgba(14, 14, 24, 0.82);
+    background: rgba(14, 14, 24, 0.85);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 174, 0, 0.45);
     border-radius: 18px;
@@ -192,7 +198,7 @@ body {
     align-items: center;
     gap: 3px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-    transition: transform 0.14s ease, filter 0.14s ease;
+    transition: transform 0.14s ease;
 }
 
 .btn-sim:active {
@@ -206,7 +212,7 @@ body {
 
 .btn-sub {
     font-size: 10px;
-    opacity: 0.9;
+    opacity: 0.92;
 }
 
 .btn-sim.comentario {
