@@ -22,7 +22,7 @@ const avataresExemplo = [
 const TIER_PRIORITY = { vip: 3, rose: 2, standard: 1 };
 const STANDARD_COOLDOWN_MS = 15000;
 const INTER_PRINT_DELAY_MS = 650;
-const MAX_LINE_PHOTOS = 8;
+const MAX_LINE_PHOTOS = 6;
 const DEMO_INTERVAL_MS = 4800;
 const AVATAR_TIMEOUT_MS = 2500;
 
@@ -331,7 +331,6 @@ const topGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.025, 0.04), to
 topGlowStrip.position.set(0.18, 1.28, -0.02);
 printerGroup.add(topGlowStrip);
 
-// Roletes superiores que giram enquanto a foto sobe
 const rollerGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.54, 20);
 rollerGeo.rotateZ(Math.PI / 2);
 const rollerFront = new THREE.Mesh(rollerGeo, brushedChromeMat);
@@ -342,7 +341,6 @@ const rollerBack = new THREE.Mesh(rollerGeo, brushedChromeMat);
 rollerBack.position.set(0.18, 1.29, -0.28);
 printerGroup.add(rollerBack);
 
-// Lábio frontal da fenda (cobre a base da foto enquanto ela emerge sem distorção)
 const frontSlotLip = createRoundedBox(1.68, 0.075, 0.09, 0.02, 0.01, satinWhiteMat);
 frontSlotLip.position.set(0.18, 1.275, -0.02);
 printerGroup.add(frontSlotLip);
@@ -412,14 +410,13 @@ printerGroup.add(ledStatus);
 
 // --- 7. VARAL DUPLO COM OS DOIS PAUS BEM VISÍVEIS NA TELA ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(1.55, 3.45, -1.75);
+lineGroup.position.set(1.55, 3.55, -1.75);
 scene.add(lineGroup);
 
-const poleSpanX = 2.05;
-const poleHeight = 2.35;
-const poleCenterY = -0.45;
+const poleSpanX = 2.15;
+const poleHeight = 2.65;
+const poleCenterY = -0.6;
 
-// Dois paus/hastes robustos nas pontas esquerda e direita, com base e ponteira dourada
 [-poleSpanX, poleSpanX].forEach((px) => {
     const poleMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.055, 0.065, poleHeight, 18),
@@ -480,8 +477,8 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     return wireCurve;
 }
 
-const topWireCurve = buildClotheslineWire(0.32, -0.02, poleSpanX, 0.12);
-const bottomWireCurve = buildClotheslineWire(-1.02, -0.02, poleSpanX, 0.12);
+const topWireCurve = buildClotheslineWire(0.42, -0.02, poleSpanX, 0.11);
+const bottomWireCurve = buildClotheslineWire(-1.28, -0.02, poleSpanX, 0.11);
 
 // --- 8. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
 function sanitizeHandle(rawName) {
@@ -583,25 +580,26 @@ async function createPolaroidTexture(item) {
     ctx.textAlign = 'center';
     ctx.fillText(item.badge, 429, 408);
 
-    ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#0f172a';
-    ctx.fillRect(28, 448, 456, 94);
+    // Faixa do @usuario maior, contrastada e fácil de ler na tela
+    ctx.fillStyle = item.tier === 'vip' ? '#110c02' : '#090d16';
+    ctx.fillRect(22, 442, 468, 112);
 
     const accent = item.tier === 'vip' ? '#ffd700' : (item.tier === 'rose' ? '#ff4d8d' : '#00e5ff');
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(30, 450, 452, 90);
+    ctx.lineWidth = 6;
+    ctx.strokeRect(24, 444, 464, 108);
 
-    ctx.fillStyle = item.tier === 'vip' ? '#ffd700' : '#ffffff';
-    ctx.font = '900 46px "Segoe UI", sans-serif';
+    ctx.fillStyle = item.tier === 'vip' ? '#ffe066' : '#ffffff';
+    ctx.font = '900 54px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    const displayName = truncateText(ctx, item.nome, 424);
-    ctx.fillText(displayName, 256, 510);
+    const displayName = truncateText(ctx, item.nome, 436);
+    ctx.fillText(displayName, 256, 516);
 
     const tierLabel = item.tier === 'vip' ? 'SUPER VIP' : (item.tier === 'rose' ? 'NEON ROSE' : 'CLASSIC');
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    ctx.fillStyle = item.tier === 'vip' ? '#3b2400' : '#334155';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(`${tierLabel} • ${hora}`, 256, 582);
+    ctx.fillStyle = item.tier === 'vip' ? '#2b1800' : '#475569';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(`${tierLabel} • ${hora}`, 256, 590);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -776,7 +774,6 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
 
 function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
-    // Altura da foto: 1.48. Começa parcialmente emergindo da fenda e sobe reta sem esticar
     const startLocal = new THREE.Vector3(0.18, 1.56, -0.14);
     const endLocal = new THREE.Vector3(0.18, 2.22, 0.04);
 
@@ -819,7 +816,6 @@ async function processNextPrint() {
     cardMesh.castShadow = true;
     cardMesh.position.copy(slide.startPos);
     cardMesh.rotation.set(-0.14, slide.baseYaw, 0);
-    // Escala 1:1 fixa desde o início para nunca parecer "desamassando" ou esticando
     cardMesh.scale.set(1, 1, 1);
     scene.add(cardMesh);
 
@@ -844,23 +840,24 @@ function layoutClothesline() {
     const count = linePolaroids.length;
     if (count === 0) return;
 
-    const topCount = Math.min(count, 4);
-    const bottomCount = Math.max(0, count - 4);
+    const topCount = Math.min(count, 3);
+    const bottomCount = Math.max(0, count - 3);
+    const cardScale = count <= 3 ? 0.86 : 0.78;
 
     linePolaroids.forEach((entry, idx) => {
         if (idx < topCount) {
             const ratio = topCount === 1 ? 0.5 : idx / (topCount - 1);
-            const t = 0.16 + ratio * 0.68;
+            const t = 0.2 + ratio * 0.6;
             const pt = topWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.46, pt.z + 0.04);
-            entry.mesh.scale.setScalar(0.56);
+            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+            entry.mesh.scale.setScalar(cardScale);
         } else {
             const bIdx = idx - topCount;
             const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
-            const t = 0.16 + ratio * 0.68;
+            const t = 0.2 + ratio * 0.6;
             const pt = bottomWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.46, pt.z + 0.04);
-            entry.mesh.scale.setScalar(0.56);
+            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+            entry.mesh.scale.setScalar(cardScale);
         }
         entry.mesh.rotation.set(0, 0, 0);
     });
@@ -887,7 +884,6 @@ function attachToClothesline(cardMesh, tier) {
     clip.position.set(0, 0.74, 0);
     cardMesh.add(clip);
 
-    // Mantém a posição exata na tela ao trocar de pai (scene -> lineGroup) sem piscada/salto
     scene.updateMatrixWorld(true);
     lineGroup.updateMatrixWorld(true);
     lineGroup.worldToLocal(cardMesh.position);
@@ -940,7 +936,6 @@ function animate() {
         if (job.phase === 'ejecting') {
             job.progress += dt / 1.65;
             const t = Math.min(job.progress, 1);
-            // Desaceleração suave de rolete real (sem esticar geometria)
             const easeOut = 1 - Math.pow(1 - t, 2.5);
 
             printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.002;
@@ -976,7 +971,7 @@ function animate() {
             job.mesh.rotation.x = THREE.MathUtils.lerp(-0.04, 0, smooth);
             job.mesh.rotation.y = THREE.MathUtils.lerp(job.baseYaw, 0, smooth);
             job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.16;
-            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.56, smooth));
+            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.82, smooth));
 
             if (t >= 1) {
                 scene.remove(job.mesh);
