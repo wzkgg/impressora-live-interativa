@@ -40,13 +40,14 @@ const queue = [];
 const linePolaroids = [];
 const particles = [];
 const ambientMotes = [];
+const vibeBulbs = [];
 const recentStandardUsers = new Map();
 
 // --- 1. CENA 3D, CÂMERA, RENDERER E AMBIENTE PBR ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0c0b09);
-scene.fog = new THREE.FogExp2(0x0c0b09, 0.016);
+scene.background = new THREE.Color(0x0d0b08);
+scene.fog = new THREE.FogExp2(0x0d0b08, 0.015);
 
 function getCameraConfig() {
     const portrait = window.innerHeight > window.innerWidth;
@@ -76,7 +77,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.22;
 container.appendChild(renderer.domElement);
 
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -142,11 +143,32 @@ function createBrushedMetalTexture(baseVal = 175, repeat = 4) {
     return tex;
 }
 
+function createBulbHaloTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255, 224, 130, 0.95)');
+    grad.addColorStop(0.32, 'rgba(255, 174, 48, 0.42)');
+    grad.addColorStop(0.7, 'rgba(255, 138, 18, 0.11)');
+    grad.addColorStop(1, 'rgba(255, 138, 18, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
 const plasticBumpMap = createMicroGrainTexture(160, 22, 10);
 const brushedBumpMap = createBrushedMetalTexture(165, 6);
+const bulbHaloTexture = createBulbHaloTexture();
 
 // --- 3. ILUMINAÇÃO QUENTE DE ESTÚDIO ---
-const hemiLight = new THREE.HemisphereLight(0xfff2d6, 0x1c1710, 1.0);
+const hemiLight = new THREE.HemisphereLight(0xfff1d0, 0x1d160e, 1.05);
 scene.add(hemiLight);
 
 const keyLight = new THREE.DirectionalLight(0xfff1d0, 2.5);
@@ -158,19 +180,19 @@ keyLight.shadow.camera.far = 22;
 keyLight.shadow.bias = -0.0004;
 scene.add(keyLight);
 
-const warmBackLight = new THREE.PointLight(0xffa424, 11, 18);
-warmBackLight.position.set(-2.6, 3.4, -2.6);
+const warmBackLight = new THREE.PointLight(0xffa929, 13, 20);
+warmBackLight.position.set(-2.2, 4.4, -3.4);
 scene.add(warmBackLight);
 
-const sideFillLight = new THREE.PointLight(0xffcf70, 6.5, 16);
-sideFillLight.position.set(4.5, 2.8, 2.5);
+const sideFillLight = new THREE.PointLight(0xffcf70, 7.5, 18);
+sideFillLight.position.set(3.2, 4.2, -2.2);
 scene.add(sideFillLight);
 
 const slotGlowLight = new THREE.PointLight(0xffb700, 0, 4.2);
 slotGlowLight.position.set(-1.95, 1.65, -0.45);
 scene.add(slotGlowLight);
 
-// --- 4. MESA QUENTE DE ESTÚDIO E PARTÍCULAS ---
+// --- 4. MESA QUENTE DE ESTÚDIO, LÂMPADAS DE VIBE E PARTÍCULAS ---
 const tableGeo = new THREE.CylinderGeometry(11.0, 11.0, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
     color: 0x1a140e,
@@ -184,16 +206,106 @@ table.position.y = -0.2;
 table.receiveShadow = true;
 scene.add(table);
 
-const glowFloorGeo = new THREE.CircleGeometry(3.8, 48);
+const glowFloorGeo = new THREE.CircleGeometry(4.2, 48);
 const glowFloorMat = new THREE.MeshBasicMaterial({
     color: 0xd98218,
     transparent: true,
-    opacity: 0.14
+    opacity: 0.16
 });
 const glowFloor = new THREE.Mesh(glowFloorGeo, glowFloorMat);
 glowFloor.rotation.x = -Math.PI / 2;
-glowFloor.position.set(-1.5, 0.01, -0.2);
+glowFloor.position.set(-0.6, 0.01, -0.8);
 scene.add(glowFloor);
+
+// Cordão de lâmpadas amarelas quentes ao fundo estilo lugar de vibe
+function buildVibeStringLights() {
+    const vibeGroup = new THREE.Group();
+    vibeGroup.position.set(0.2, 5.25, -4.4);
+    scene.add(vibeGroup);
+
+    const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-6.8, 0.45, 0),
+        new THREE.Vector3(-4.2, -0.25, 0.1),
+        new THREE.Vector3(-1.4, 0.15, -0.1),
+        new THREE.Vector3(1.5, -0.32, 0.15),
+        new THREE.Vector3(4.3, 0.08, 0.05),
+        new THREE.Vector3(6.8, 0.42, 0)
+    ]);
+
+    const cordMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 64, 0.014, 8, false),
+        new THREE.MeshStandardMaterial({
+            color: 0x1c1915,
+            roughness: 0.7,
+            metalness: 0.2
+        })
+    );
+    vibeGroup.add(cordMesh);
+
+    const socketMat = new THREE.MeshStandardMaterial({
+        color: 0x18181b,
+        roughness: 0.5,
+        metalness: 0.6
+    });
+
+    const bulbGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xffe28a,
+        emissive: 0xffaa1d,
+        emissiveIntensity: 2.3,
+        roughness: 0.15,
+        metalness: 0.05
+    });
+
+    const bulbCount = 11;
+    for (let i = 0; i < bulbCount; i++) {
+        const t = (i + 0.5) / bulbCount;
+        const anchor = curve.getPoint(t);
+
+        const dropLen = 0.14 + (i % 3) * 0.03;
+        const dropWire = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.008, 0.008, dropLen, 6),
+            socketMat
+        );
+        dropWire.position.set(anchor.x, anchor.y - dropLen * 0.5, anchor.z);
+        vibeGroup.add(dropWire);
+
+        const socket = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.042, 0.048, 0.085, 12),
+            socketMat
+        );
+        socket.position.set(anchor.x, anchor.y - dropLen - 0.035, anchor.z);
+        vibeGroup.add(socket);
+
+        const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.115, 16, 16),
+            bulbGlassMat
+        );
+        bulb.scale.set(0.95, 1.18, 0.95);
+        bulb.position.set(anchor.x, anchor.y - dropLen - 0.17, anchor.z);
+        vibeGroup.add(bulb);
+
+        const haloMat = new THREE.SpriteMaterial({
+            map: bulbHaloTexture,
+            color: 0xffbe44,
+            transparent: true,
+            opacity: 0.62,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const halo = new THREE.Sprite(haloMat);
+        halo.position.copy(bulb.position);
+        halo.scale.set(1.15, 1.15, 1);
+        vibeGroup.add(halo);
+
+        vibeBulbs.push({
+            bulb,
+            halo,
+            phase: i * 0.85,
+            speed: 1.4 + (i % 4) * 0.25
+        });
+    }
+}
+buildVibeStringLights();
 
 const moteGeo = new THREE.SphereGeometry(0.03, 10, 10);
 for (let i = 0; i < 26; i++) {
@@ -414,7 +526,6 @@ lineGroup.position.set(1.55, 3.55, -1.75);
 scene.add(lineGroup);
 
 const poleSpanX = 2.15;
-// Base do pé assentada em y = 0 do mundo (lineGroup.y = 3.55 -> footBottomLocalY = -3.55)
 const footBottomLocalY = -3.55;
 const poleTopLocalY = 1.65;
 const poleHeight = poleTopLocalY - footBottomLocalY;
@@ -440,7 +551,6 @@ const poleCenterY = (footBottomLocalY + poleTopLocalY) * 0.5;
     topCap.position.set(px, poleTopLocalY + 0.02, -0.02);
     lineGroup.add(topCap);
 
-    // Pé largo e pesado apoiado diretamente na superfície da mesa
     const baseFoot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.24, 0.3, 0.14, 24),
         matteDarkMat
@@ -937,6 +1047,12 @@ function animate() {
     } else {
         slotGlowLight.intensity = 0;
     }
+
+    vibeBulbs.forEach((b) => {
+        const pulse = 0.86 + Math.sin(elapsed * b.speed + b.phase) * 0.14;
+        b.halo.material.opacity = 0.56 * pulse;
+        b.halo.scale.setScalar(1.15 * pulse);
+    });
 
     ambientMotes.forEach((mote) => {
         mote.position.y = mote.userData.baseY + Math.sin(elapsed * mote.userData.speed + mote.userData.phase) * 0.18;
