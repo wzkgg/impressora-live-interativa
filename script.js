@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
 
 const nomesExemplo = [
     "Pedro_Live", "Mariana.Silva", "Gamer_BR", "Lucas_01", "Ana_Paula",
@@ -29,11 +29,17 @@ const MAX_LINE_PHOTOS = 10;
 // --- 1. CENA 3D, CÂMERA E RENDERER ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080810);
-scene.fog = new THREE.FogExp2(0x080810, 0.045);
+scene.background = new THREE.Color(0x0c0e1a);
+scene.fog = new THREE.FogExp2(0x0c0e1a, 0.032);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 3.6, 8.2);
+const isMobilePortrait = window.innerHeight > window.innerWidth;
+const camera = new THREE.PerspectiveCamera(
+    isMobilePortrait ? 52 : 42,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    100
+);
+camera.position.set(0, isMobilePortrait ? 3.8 : 3.4, isMobilePortrait ? 10.2 : 8.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -41,25 +47,26 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.25;
 container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
-controls.minDistance = 5.2;
-controls.maxDistance = 12.5;
+controls.minDistance = 5.0;
+controls.maxDistance = 14.0;
 controls.maxPolarAngle = Math.PI * 0.48;
-controls.minPolarAngle = Math.PI * 0.18;
-controls.target.set(0, 1.35, 0);
+controls.minPolarAngle = Math.PI * 0.15;
+controls.target.set(0, 1.35, -0.2);
+controls.update();
 
 // --- 2. ILUMINAÇÃO DE ESTÚDIO ---
-const ambientLight = new THREE.AmbientLight(0x8899cc, 0.65);
-scene.add(ambientLight);
+const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x1e2238, 1.1);
+scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
-keyLight.position.set(4.5, 8, 5.5);
+const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.6);
+keyLight.position.set(4.5, 8.5, 6.0);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 keyLight.shadow.camera.near = 1;
@@ -67,32 +74,37 @@ keyLight.shadow.camera.far = 22;
 keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
 
-const rimLight = new THREE.PointLight(0xff8800, 5, 14);
-rimLight.position.set(-4, 3.5, -2.5);
+const rimLight = new THREE.PointLight(0xff9900, 8, 16);
+rimLight.position.set(-4.2, 3.8, -2.5);
 scene.add(rimLight);
 
-const cyanFill = new THREE.PointLight(0x00d9ff, 3.5, 12);
-cyanFill.position.set(4, 2.2, 2.5);
+const cyanFill = new THREE.PointLight(0x00e5ff, 6, 15);
+cyanFill.position.set(4.2, 2.6, 3.0);
 scene.add(cyanFill);
 
-const slotGlowLight = new THREE.PointLight(0xffaa00, 0, 3.5);
-slotGlowLight.position.set(0, 1.1, 1.45);
+const slotGlowLight = new THREE.PointLight(0xffaa00, 0, 4.0);
+slotGlowLight.position.set(0, 1.1, 1.5);
 scene.add(slotGlowLight);
 
 // --- 3. MESA E CENÁRIO ---
 const tableGeo = new THREE.CylinderGeometry(7.5, 7.5, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
-    color: 0x12131f,
+    color: 0x181b2c,
     roughness: 0.35,
-    metalness: 0.45
+    metalness: 0.4
 });
 const table = new THREE.Mesh(tableGeo, tableMat);
 table.position.y = -0.2;
 table.receiveShadow = true;
 scene.add(table);
 
-const ringGeo = new THREE.RingGeometry(2.55, 2.63, 64);
-const ringMat = new THREE.MeshBasicMaterial({ color: 0xff9900, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+const ringGeo = new THREE.RingGeometry(2.55, 2.66, 64);
+const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffaa00,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.65
+});
 const neonRing = new THREE.Mesh(ringGeo, ringMat);
 neonRing.rotation.x = -Math.PI / 2;
 neonRing.position.y = 0.01;
@@ -103,27 +115,27 @@ const printerGroup = new THREE.Group();
 scene.add(printerGroup);
 
 const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xf2f0eb,
-    roughness: 0.28,
-    metalness: 0.12
+    color: 0xf5f3ee,
+    roughness: 0.25,
+    metalness: 0.1
 });
 
 const darkTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x1b1d28,
-    roughness: 0.4,
-    metalness: 0.65
+    color: 0x1e2130,
+    roughness: 0.38,
+    metalness: 0.6
 });
 
 const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xd8dee9,
+    color: 0xe2e8f0,
     roughness: 0.15,
-    metalness: 0.9
+    metalness: 0.88
 });
 
 const goldAccentMat = new THREE.MeshStandardMaterial({
     color: 0xffb700,
-    roughness: 0.25,
-    metalness: 0.85
+    roughness: 0.22,
+    metalness: 0.82
 });
 
 // Base inferior
@@ -140,7 +152,7 @@ chassisMesh.castShadow = true;
 chassisMesh.receiveShadow = true;
 printerGroup.add(chassisMesh);
 
-// Tampa superior inclinada
+// Tampa superior
 const topCover = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.22, 2.24), bodyMat);
 topCover.position.y = 1.48;
 topCover.castShadow = true;
@@ -221,7 +233,7 @@ function updateOled(statusText, subText, accentColor = '#00e5ff') {
     oledCtx.textAlign = 'center';
     oledCtx.fillText(statusText, 128, 56);
 
-    oledCtx.fillStyle = '#cbd5e1';
+    oledCtx.fillStyle = '#e2e8f0';
     oledCtx.font = 'bold 18px sans-serif';
     oledCtx.fillText(subText, 128, 94);
 
@@ -231,7 +243,7 @@ updateOled('READY', 'AGUARDANDO LIVE', '#00e5ff');
 
 // LEDs de status e botão físico
 const ledStatusMat = new THREE.MeshBasicMaterial({ color: 0x00ff66 });
-const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), ledStatusMat);
+const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), ledStatusMat);
 ledStatus.position.set(0.95, 1.6, 0.72);
 printerGroup.add(ledStatus);
 
@@ -241,37 +253,39 @@ printerGroup.add(powerBtn);
 
 // --- 5. VARAL 3D ILUMINADO AO FUNDO ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(0, 3.15, -2.1);
+lineGroup.position.set(0, 3.05, -2.1);
 scene.add(lineGroup);
 
-const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, 3.6, 16);
+const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 3.5, 16);
 const leftPole = new THREE.Mesh(poleGeo, darkTrimMat);
-leftPole.position.set(-3.4, -1.6, 0);
+leftPole.position.set(-3.3, -1.55, 0);
 lineGroup.add(leftPole);
 
 const rightPole = new THREE.Mesh(poleGeo, darkTrimMat);
-rightPole.position.set(3.4, -1.6, 0);
+rightPole.position.set(3.3, -1.55, 0);
 lineGroup.add(rightPole);
 
-// Cabo curvado (CatmullRomCurve3)
 const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.4, 0.15, 0),
-    new THREE.Vector3(-1.7, -0.08, 0),
+    new THREE.Vector3(-3.3, 0.15, 0),
+    new THREE.Vector3(-1.65, -0.08, 0),
     new THREE.Vector3(0, -0.15, 0),
-    new THREE.Vector3(1.7, -0.08, 0),
-    new THREE.Vector3(3.4, 0.15, 0)
+    new THREE.Vector3(1.65, -0.08, 0),
+    new THREE.Vector3(3.3, 0.15, 0)
 ]);
-const ropeGeo = new THREE.TubeGeometry(curve, 48, 0.018, 8, false);
-const ropeMat = new THREE.MeshStandardMaterial({ color: 0xffcc44, emissive: 0xff8800, emissiveIntensity: 0.4 });
+const ropeGeo = new THREE.TubeGeometry(curve, 48, 0.02, 8, false);
+const ropeMat = new THREE.MeshStandardMaterial({
+    color: 0xffcc44,
+    emissive: 0xff8800,
+    emissiveIntensity: 0.65
+});
 const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat);
 lineGroup.add(ropeMesh);
 
-// Lâmpadas decorativas no varal
 for (let i = 1; i <= 9; i++) {
     const t = i / 10;
     const pt = curve.getPoint(t);
     const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 12, 12),
+        new THREE.SphereGeometry(0.06, 12, 12),
         new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd700 : 0xff5500 })
     );
     bulb.position.copy(pt).add(new THREE.Vector3(0, -0.06, 0));
@@ -295,7 +309,6 @@ async function createPolaroidTexture(item) {
     canvas.height = 640;
     const ctx = canvas.getContext('2d');
 
-    // Fundo do papel fotográfico conforme o nível do presente
     if (item.tier === 'vip') {
         const grad = ctx.createLinearGradient(0, 0, 512, 640);
         grad.addColorStop(0, '#fff2b2');
@@ -312,7 +325,6 @@ async function createPolaroidTexture(item) {
     }
     ctx.fillRect(0, 0, 512, 640);
 
-    // Moldura interna escura da foto
     ctx.fillStyle = '#141622';
     ctx.fillRect(36, 36, 440, 440);
 
@@ -328,30 +340,24 @@ async function createPolaroidTexture(item) {
         ctx.fillText(item.nome.slice(1, 3).toUpperCase(), 256, 295);
     }
 
-    // Vinheta sutil na foto
     const vignette = ctx.createRadialGradient(256, 256, 140, 256, 256, 310);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
     vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
     ctx.fillStyle = vignette;
     ctx.fillRect(36, 36, 440, 440);
 
-    // Selo no canto inferior direito da foto
-    ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.82)';
-    ctx.beginPath();
-    ctx.roundRect(386, 404, 76, 56, 12);
-    ctx.fill();
+    ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.85)';
+    ctx.fillRect(386, 404, 76, 56);
 
     ctx.font = '34px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(item.badge, 424, 444);
 
-    // Nome do usuário estilo assinatura
     ctx.fillStyle = '#11131c';
     ctx.font = '900 34px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(item.nome, 256, 545, 440);
 
-    // Subtítulo com horário
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     ctx.fillStyle = item.tier === 'vip' ? '#4a2e00' : '#555b6e';
     ctx.font = 'bold 20px monospace';
@@ -365,7 +371,7 @@ async function createPolaroidTexture(item) {
 
 // --- 7. PARTÍCULAS 3D ---
 function spawnCelebrationParticles(origin, colorHex, count = 26) {
-    const geo = new THREE.OctahedronGeometry(0.06, 0);
+    const geo = new THREE.OctahedronGeometry(0.065, 0);
     for (let i = 0; i < count; i++) {
         const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
         const mesh = new THREE.Mesh(geo, mat);
@@ -401,7 +407,6 @@ function playMechanicalPrintSound() {
     const duration = 1.65;
     const now = ctx.currentTime;
 
-    // Motor de passo
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = 'triangle';
@@ -420,7 +425,6 @@ function playMechanicalPrintSound() {
     osc.start(now);
     osc.stop(now + duration);
 
-    // Atrito do papel passando pelos roletes (ruído filtrado)
     const bufferSize = ctx.sampleRate * duration;
     const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -493,12 +497,11 @@ async function processNextPrint() {
 
     updateOled('PRINTING', item.nome.slice(0, 14), '#ffb700');
     ledStatusMat.color.setHex(0xff3300);
-    slotGlowLight.intensity = 4.5;
+    slotGlowLight.intensity = 5.0;
     slotGlowLight.color.setHex(item.tier === 'vip' ? 0xffd700 : 0xff8800);
 
     const texture = await createPolaroidTexture(item);
 
-    // Malha 3D da Polaroid com subdivisões para leve curvatura ao sair
     const cardGeo = new THREE.PlaneGeometry(1.18, 1.48, 1, 12);
     const cardMat = new THREE.MeshStandardMaterial({
         map: texture,
@@ -520,13 +523,11 @@ async function processNextPrint() {
         phase: 'ejecting',
         progress: 0,
         startPos: new THREE.Vector3(0, 0.72, 1.05),
-        ejectEndPos: new THREE.Vector3(0, 0.68, 2.15),
-        targetSlotIndex: 0
+        ejectEndPos: new THREE.Vector3(0, 0.68, 2.15)
     };
 }
 
-function attachToClothesline(cardMesh, item) {
-    // Adiciona prendedor no topo da Polaroid
+function attachToClothesline(cardMesh) {
     const clip = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.24, 0.14),
         goldAccentMat
@@ -547,7 +548,6 @@ function attachToClothesline(cardMesh, item) {
         removed.mesh.material.dispose();
     }
 
-    // Reposiciona todas as fotos no varal suavemente
     linePolaroids.forEach((entry, idx) => {
         const t = (idx + 1) / (MAX_LINE_PHOTOS + 1);
         const pt = curve.getPoint(t);
@@ -567,10 +567,8 @@ function animate() {
 
     controls.update();
 
-    // Movimento sutil de flutuação da impressora
     printerGroup.position.y = Math.sin(elapsed * 2.2) * 0.015;
 
-    // Atualiza impressão ativa
     if (activePrintJob) {
         const job = activePrintJob;
 
@@ -579,11 +577,9 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const ease = 1 - Math.pow(1 - t, 2.2);
 
-            // Gira os roletes enquanto o papel sai
             rollerTop.rotation.x += dt * 14;
             rollerBottom.rotation.x -= dt * 14;
 
-            // Sai gradualmente da fenda (escala Y crescendo + avanço Z)
             job.mesh.scale.set(1, Math.max(0.05, ease), 1);
             job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, ease);
             job.mesh.position.y += Math.sin(ease * Math.PI) * 0.06;
@@ -593,7 +589,6 @@ function animate() {
                 job.progress = 0;
                 job.flyStart = job.mesh.position.clone();
 
-                // Flash e partículas
                 const flash = document.getElementById('flash');
                 flash.classList.add('active');
                 setTimeout(() => flash.classList.remove('active'), 130);
@@ -607,7 +602,7 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
-            const destWorld = new THREE.Vector3(-2.6, 2.55, -2.05);
+            const destWorld = new THREE.Vector3(-2.6, 2.45, -2.05);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
             job.mesh.position.y += Math.sin(t * Math.PI) * 0.85;
             job.mesh.rotation.x = THREE.MathUtils.lerp(-Math.PI * 0.42, 0, smooth);
@@ -616,7 +611,7 @@ function animate() {
 
             if (t >= 1) {
                 scene.remove(job.mesh);
-                attachToClothesline(job.mesh, job.item);
+                attachToClothesline(job.mesh);
 
                 totalImpressas++;
                 isPrinting = false;
@@ -631,7 +626,6 @@ function animate() {
         }
     }
 
-    // Balanço suave das fotos penduradas no varal 3D
     linePolaroids.forEach((entry) => {
         if (entry.targetPos) {
             entry.mesh.position.lerp(entry.targetPos, dt * 6);
@@ -639,7 +633,6 @@ function animate() {
         entry.mesh.rotation.z = Math.sin(elapsed * 2.4 + entry.swayOffset) * 0.06;
     });
 
-    // Atualiza partículas
     for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.userData.life -= dt * 1.15;
