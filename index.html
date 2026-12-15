@@ -1,1 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impressora de Fotos Live</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+    <div class="camera-flash" id="flash"></div>
+
+    <div class="decor-lights">
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+    </div>
+
+    <div class="clothesline"></div>
+    <div class="gallery-container" id="gallery"></div>
+
+    <div class="main-stage">
+        <div class="title-banner">
+            <h1>IMPRESSORA DE FOTOS</h1>
+            <p>Comente ou envie presentes para imprimir sua foto!</p>
+        </div>
+
+        <div class="printer-box">
+            <div class="printer-top">
+                <div class="printer-screen" id="screen-text">READY</div>
+                <div class="printer-leds">
+                    <div class="led" id="led-indicator"></div>
+                </div>
+            </div>
+
+            <div class="printing-photo" id="printing-photo">
+                <div class="photo-box">
+                    <img id="current-photo" src="" alt="Avatar">
+                </div>
+                <div class="photo-name" id="current-name">Nome</div>
+            </div>
+
+            <div class="printer-slot">
+                <div class="printer-slot-glow" id="slot-glow"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-panel">
+        <div class="controls-header">
+            <span>Simulador de Eventos da Live</span>
+            <span class="counter-badge" id="total-printed">Impressas: 0</span>
+        </div>
+        <div class="controls-grid">
+            <button class="btn-sim comentario" type="button" data-tipo="Comentário" data-badge="💬">
+                <span>💬 Comentou</span>
+                <span class="btn-sub">Qualquer palavra</span>
+            </button>
+            <button class="btn-sim rosa" type="button" data-tipo="Rosa 🌹" data-badge="🌹">
+                <span>🌹 Enviou Rosa</span>
+                <span class="btn-sub">1 Moeda</span>
+            </button>
+            <button class="btn-sim presente-top" type="button" data-tipo="Presente VIP 👑" data-badge="👑">
+                <span>👑 Super Presente</span>
+                <span class="btn-sub">VIP / Especial</span>
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
