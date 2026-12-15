@@ -12,12 +12,13 @@
 
     <!-- HUD Superior -->
     <header class="hud-top">
-        <div class="brand-pill">
+        <div class="brand-pill" id="brand-pill">
             <span class="rec-dot"></span>
-            <span>STUDIO 3D LIVE</span>
+            <span id="brand-status-text">STUDIO 3D LIVE</span>
         </div>
         <div class="hud-actions">
             <span class="counter-badge" id="total-printed">0 FOTOS</span>
+            <button class="btn-icon" id="toggle-demo" type="button" title="Simulação Automática Contínua">🤖</button>
             <button class="btn-icon" id="toggle-pause" type="button" title="Pausar ou retomar fila">⏸️</button>
             <button class="btn-icon" id="toggle-hud" type="button" title="Modo Live (Esconder controles)">👁️</button>
         </div>
@@ -26,7 +27,7 @@
     <!-- Legenda Flutuante -->
     <div class="stage-callout" id="stage-callout">
         <h1>IMPRESSORA DE FOTOS 3D</h1>
-        <p>Comente ou envie presentes para revelar sua Polaroid!</p>
+        <p>Comente seu @ para entrar no varal ou envie presentes para o modo especial!</p>
     </div>
 
     <!-- Painel de Simulação -->
