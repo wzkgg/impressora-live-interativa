@@ -18,13 +18,26 @@ const avataresExemplo = [
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=256&auto=format&fit=crop&q=80"
 ];
 
+const TIER_PRIORITY = {
+    vip: 3,
+    rose: 2,
+    standard: 1
+};
+
+const STANDARD_COOLDOWN_MS = 18000;
+const INTER_PRINT_DELAY_MS = 700;
+const MAX_LINE_PHOTOS = 6;
+
 let totalImpressas = 0;
 let isPrinting = false;
+let isPaused = false;
 let audioCtx = null;
+let cooldownTimer = null;
+
 const queue = [];
 const linePolaroids = [];
 const particles = [];
-const MAX_LINE_PHOTOS = 6;
+const recentStandardUsers = new Map();
 
 // --- 1. CENA 3D, CÂMERA E RENDERER ---
 const container = document.getElementById('canvas-container');
@@ -32,14 +45,22 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0e1a);
 scene.fog = new THREE.FogExp2(0x0c0e1a, 0.028);
 
-const isMobilePortrait = window.innerHeight > window.innerWidth;
+function getCameraConfig() {
+    const portrait = window.innerHeight > window.innerWidth;
+    return {
+        fov: portrait ? 54 : 44,
+        pos: [0, portrait ? 3.8 : 3.5, portrait ? 10.6 : 8.6]
+    };
+}
+
+const initialCam = getCameraConfig();
 const camera = new THREE.PerspectiveCamera(
-    isMobilePortrait ? 54 : 44,
+    initialCam.fov,
     window.innerWidth / window.innerHeight,
     0.1,
     100
 );
-camera.position.set(0, isMobilePortrait ? 3.8 : 3.5, isMobilePortrait ? 10.6 : 8.6);
+camera.position.set(...initialCam.pos);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -232,7 +253,15 @@ function updateOled(statusText, subText, accentColor = '#00e5ff') {
 
     oledTexture.needsUpdate = true;
 }
-updateOled('READY', 'AGUARDANDO LIVE', '#00e5ff');
+
+function setIdleOled() {
+    if (isPaused) {
+        updateOled('PAUSED', 'FILA EM PAUSA', '#ffb700');
+    } else {
+        updateOled('READY', `TOTAL: ${totalImpressas}`, '#00e5ff');
+    }
+}
+setIdleOled();
 
 const ledStatusMat = new THREE.MeshBasicMaterial({ color: 0x00ff66 });
 const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), ledStatusMat);
@@ -273,7 +302,6 @@ const ropeMat = new THREE.MeshStandardMaterial({
 const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat);
 lineGroup.add(ropeMesh);
 
-// Lâmpadas posicionadas um pouco acima do cabo para não encostar nas fotos
 for (let i = 1; i <= 7; i++) {
     const t = i / 8;
     const pt = curve.getPoint(t);
@@ -285,9 +313,28 @@ for (let i = 1; i <= 7; i++) {
     lineGroup.add(bulb);
 }
 
-// --- 6. GERADOR PROCEDURAL DE TEXTURA COM @USUARIO BEM VISÍVEL ---
+// --- 6. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
+function sanitizeHandle(rawName) {
+    const clean = String(rawName || 'Espectador')
+        .replace(/[\r\n]+/g, ' ')
+        .trim()
+        .replace(/^@+/, '');
+    const safe = clean || 'Espectador';
+    return `@${safe}`;
+}
+
+function truncateText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let trimmed = text;
+    while (trimmed.length > 2 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+        trimmed = trimmed.slice(0, -1);
+    }
+    return `${trimmed}…`;
+}
+
 function loadImageSafe(url) {
     return new Promise((resolve) => {
+        if (!url) return resolve(null);
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
@@ -318,7 +365,6 @@ async function createPolaroidTexture(item) {
     }
     ctx.fillRect(0, 0, 512, 640);
 
-    // Área da foto ligeiramente compactada para dar mais destaque ao rodapé do @usuario
     ctx.fillStyle = '#141622';
     ctx.fillRect(34, 30, 444, 412);
 
@@ -340,14 +386,12 @@ async function createPolaroidTexture(item) {
     ctx.fillStyle = vignette;
     ctx.fillRect(34, 30, 444, 412);
 
-    // Selo do evento
     ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.88)';
     ctx.fillRect(392, 376, 74, 54);
     ctx.font = '32px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(item.badge, 429, 414);
 
-    // Placa/faixa de destaque para o @usuario
     ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#111827';
     ctx.fillRect(34, 458, 444, 78);
 
@@ -356,9 +400,10 @@ async function createPolaroidTexture(item) {
     ctx.strokeRect(36, 460, 440, 74);
 
     ctx.fillStyle = item.tier === 'vip' ? '#ffd700' : '#ffffff';
-    ctx.font = '900 42px "Segoe UI", sans-serif';
+    ctx.font = '900 40px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(item.nome, 256, 511, 416);
+    const displayName = truncateText(ctx, item.nome, 412);
+    ctx.fillText(displayName, 256, 511);
 
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     ctx.fillStyle = item.tier === 'vip' ? '#3b2400' : '#334155';
@@ -473,7 +518,7 @@ function playShutterSound() {
     osc.stop(now + 0.18);
 }
 
-// --- 9. FILA E CICLO DE IMPRESSÃO 3D ---
+// --- 9. FILA COM PRIORIDADE, COOLDOWN E CICLO 3D ---
 let activePrintJob = null;
 
 function updateQueueUI() {
@@ -481,23 +526,61 @@ function updateQueueUI() {
     document.getElementById('total-printed').textContent = `${totalImpressas} FOTOS`;
 }
 
-function enqueuePrint(tier, badge) {
-    getAudioContext();
-    const nome = `@${nomesExemplo[Math.floor(Math.random() * nomesExemplo.length)]}`;
-    const foto = avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
+function insertByPriority(entry) {
+    const priority = TIER_PRIORITY[entry.tier] ?? 1;
+    entry.priority = priority;
+    entry.enqueuedAt = Date.now();
 
-    queue.push({ nome, foto, tier, badge });
+    const insertIdx = queue.findIndex((item) => item.priority < priority);
+    if (insertIdx === -1) {
+        queue.push(entry);
+    } else {
+        queue.splice(insertIdx, 0, entry);
+    }
+}
+
+function enqueuePrint(tier = 'standard', badge = '💬', customName = null, customPhoto = null) {
+    getAudioContext();
+
+    const validTier = TIER_PRIORITY[tier] ? tier : 'standard';
+    const nome = sanitizeHandle(
+        customName || nomesExemplo[Math.floor(Math.random() * nomesExemplo.length)]
+    );
+    const foto = customPhoto || avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
+
+    // Limita repetições rápidas do mesmo @ na fila padrão para dar espaço a mais gente
+    if (validTier === 'standard') {
+        const now = Date.now();
+        const lastSeen = recentStandardUsers.get(nome) || 0;
+        if (now - lastSeen < STANDARD_COOLDOWN_MS) {
+            return false;
+        }
+        recentStandardUsers.set(nome, now);
+    }
+
+    insertByPriority({
+        nome,
+        foto,
+        tier: validTier,
+        badge: badge || (validTier === 'vip' ? '👑' : validTier === 'rose' ? '🌹' : '💬')
+    });
+
     updateQueueUI();
     processNextPrint();
+    return true;
 }
 
 async function processNextPrint() {
-    if (isPrinting || queue.length === 0) return;
+    if (isPrinting || isPaused || queue.length === 0) {
+        if (!isPrinting) setIdleOled();
+        return;
+    }
+
     isPrinting = true;
     const item = queue.shift();
     updateQueueUI();
 
-    updateOled('PRINTING', item.nome.slice(0, 14), '#ffb700');
+    updateOled('PRINTING', truncateTextOled(item.nome), '#ffb700');
     ledStatusMat.color.setHex(0xff3300);
     slotGlowLight.intensity = 5.0;
     slotGlowLight.color.setHex(item.tier === 'vip' ? 0xffd700 : 0xff8800);
@@ -529,12 +612,15 @@ async function processNextPrint() {
     };
 }
 
+function truncateTextOled(text) {
+    return text.length > 14 ? `${text.slice(0, 13)}…` : text;
+}
+
 function layoutClothesline() {
     const count = linePolaroids.length;
     if (count === 0) return;
 
     linePolaroids.forEach((entry, idx) => {
-        // Distribui uniformemente entre 14% e 86% do cabo para não encostar nas pontas nem sobrepor
         const ratio = count === 1 ? 0.5 : idx / (count - 1);
         const t = 0.14 + ratio * 0.72;
         const pt = curve.getPoint(t);
@@ -567,6 +653,14 @@ function attachToClothesline(cardMesh) {
     }
 
     layoutClothesline();
+}
+
+function scheduleNextPrint() {
+    if (cooldownTimer) clearTimeout(cooldownTimer);
+    cooldownTimer = setTimeout(() => {
+        cooldownTimer = null;
+        processNextPrint();
+    }, INTER_PRINT_DELAY_MS);
 }
 
 // --- 10. LOOP DE ANIMAÇÃO ---
@@ -629,11 +723,11 @@ function animate() {
                 isPrinting = false;
                 activePrintJob = null;
 
-                updateOled('READY', `TOTAL: ${totalImpressas}`, '#00e5ff');
-                ledStatusMat.color.setHex(0x00ff66);
+                ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
                 slotGlowLight.intensity = 0;
+                setIdleOled();
                 updateQueueUI();
-                processNextPrint();
+                scheduleNextPrint();
             }
         }
     }
@@ -665,8 +759,26 @@ function animate() {
 }
 animate();
 
-// --- 11. EVENTOS DE INTERFACE E RESPONSIVIDADE ---
+// --- 11. EVENTOS DE INTERFACE, PAUSA E INTEGRAÇÃO ---
+function togglePauseState() {
+    isPaused = !isPaused;
+    const pauseBtn = document.getElementById('toggle-pause');
+    const brandPill = document.querySelector('.brand-pill');
+
+    pauseBtn.textContent = isPaused ? '▶️' : '⏸️';
+    pauseBtn.classList.toggle('active-state', isPaused);
+    brandPill.classList.toggle('paused', isPaused);
+
+    if (!isPrinting) {
+        ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
+        setIdleOled();
+        if (!isPaused) processNextPrint();
+    }
+}
+
 window.addEventListener('resize', () => {
+    const camCfg = getCameraConfig();
+    camera.fov = camCfg.fov;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -678,6 +790,18 @@ document.querySelectorAll('.btn-sim').forEach((btn) => {
     });
 });
 
+document.getElementById('toggle-pause').addEventListener('click', togglePauseState);
+
 document.getElementById('toggle-hud').addEventListener('click', () => {
     document.getElementById('controls-panel').classList.toggle('hidden');
 });
+
+// Interface pronta para receber eventos externos (ex.: ponte/WebSocket da live)
+window.LivePrinter = {
+    pushEvent({ tier = 'standard', badge, username, avatar } = {}) {
+        return enqueuePrint(tier, badge, username, avatar);
+    },
+    setPaused(paused) {
+        if (Boolean(paused) !== isPaused) togglePauseState();
+    }
+};
