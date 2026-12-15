@@ -24,26 +24,30 @@ const TIER_PRIORITY = {
     standard: 1
 };
 
-const STANDARD_COOLDOWN_MS = 18000;
-const INTER_PRINT_DELAY_MS = 700;
+const STANDARD_COOLDOWN_MS = 15000;
+const INTER_PRINT_DELAY_MS = 650;
 const MAX_LINE_PHOTOS = 6;
+const DEMO_INTERVAL_MS = 4800;
 
 let totalImpressas = 0;
 let isPrinting = false;
 let isPaused = false;
+let isDemoMode = false;
 let audioCtx = null;
 let cooldownTimer = null;
+let demoTimer = null;
 
 const queue = [];
 const linePolaroids = [];
 const particles = [];
+const ambientMotes = [];
 const recentStandardUsers = new Map();
 
 // --- 1. CENA 3D, CÂMERA E RENDERER ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0c0e1a);
-scene.fog = new THREE.FogExp2(0x0c0e1a, 0.028);
+scene.background = new THREE.Color(0x0d1020);
+scene.fog = new THREE.FogExp2(0x0d1020, 0.024);
 
 function getCameraConfig() {
     const portrait = window.innerHeight > window.innerWidth;
@@ -68,7 +72,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.28;
 container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -83,10 +87,10 @@ controls.target.set(0, 1.45, -0.3);
 controls.update();
 
 // --- 2. ILUMINAÇÃO DE ESTÚDIO ---
-const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x1e2238, 1.15);
+const hemiLight = new THREE.HemisphereLight(0xe6f0ff, 0x222640, 1.25);
 scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.6);
+const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.7);
 keyLight.position.set(4.5, 8.5, 6.0);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
@@ -95,48 +99,71 @@ keyLight.shadow.camera.far = 22;
 keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
 
-const rimLight = new THREE.PointLight(0xff9900, 8, 16);
+const rimLight = new THREE.PointLight(0xff9900, 9, 17);
 rimLight.position.set(-4.2, 3.8, -2.5);
 scene.add(rimLight);
 
-const cyanFill = new THREE.PointLight(0x00e5ff, 6, 15);
+const cyanFill = new THREE.PointLight(0x00e5ff, 6.5, 16);
 cyanFill.position.set(4.2, 2.6, 3.0);
 scene.add(cyanFill);
 
-const slotGlowLight = new THREE.PointLight(0xffaa00, 0, 4.0);
+const slotGlowLight = new THREE.PointLight(0xffaa00, 0, 4.2);
 slotGlowLight.position.set(0, 1.1, 1.5);
 scene.add(slotGlowLight);
 
-// --- 3. MESA E CENÁRIO ---
-const tableGeo = new THREE.CylinderGeometry(7.8, 7.8, 0.4, 64);
+// --- 3. MESA, CENÁRIO E PARTÍCULAS AMBIENTE ---
+const tableGeo = new THREE.CylinderGeometry(8.2, 8.2, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
-    color: 0x181b2c,
-    roughness: 0.35,
-    metalness: 0.4
+    color: 0x1a1e33,
+    roughness: 0.34,
+    metalness: 0.42
 });
 const table = new THREE.Mesh(tableGeo, tableMat);
 table.position.y = -0.2;
 table.receiveShadow = true;
 scene.add(table);
 
-const ringGeo = new THREE.RingGeometry(2.55, 2.66, 64);
+const ringGeo = new THREE.RingGeometry(2.55, 2.68, 64);
 const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xffaa00,
+    color: 0xffb700,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.65
+    opacity: 0.72
 });
 const neonRing = new THREE.Mesh(ringGeo, ringMat);
 neonRing.rotation.x = -Math.PI / 2;
 neonRing.position.y = 0.01;
 scene.add(neonRing);
 
+// Partículas suaves de estúdio ao fundo
+const moteGeo = new THREE.SphereGeometry(0.025, 8, 8);
+for (let i = 0; i < 24; i++) {
+    const moteMat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? 0xffd166 : (i % 3 === 1 ? 0x00e5ff : 0xff7aa2),
+        transparent: true,
+        opacity: 0.35
+    });
+    const mote = new THREE.Mesh(moteGeo, moteMat);
+    mote.position.set(
+        (Math.random() - 0.5) * 9.5,
+        Math.random() * 4.5 + 0.6,
+        (Math.random() - 0.5) * 6.5 - 1.0
+    );
+    mote.userData = {
+        baseY: mote.position.y,
+        speed: 0.6 + Math.random() * 0.9,
+        phase: Math.random() * Math.PI * 2
+    };
+    scene.add(mote);
+    ambientMotes.push(mote);
+}
+
 // --- 4. MODELAGEM 3D DA IMPRESSORA ---
 const printerGroup = new THREE.Group();
 scene.add(printerGroup);
 
 const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xf5f3ee,
+    color: 0xf7f5f0,
     roughness: 0.25,
     metalness: 0.1
 });
@@ -257,6 +284,8 @@ function updateOled(statusText, subText, accentColor = '#00e5ff') {
 function setIdleOled() {
     if (isPaused) {
         updateOled('PAUSED', 'FILA EM PAUSA', '#ffb700');
+    } else if (queue.length > 0) {
+        updateOled('NEXT UP', truncateTextOled(queue[0].nome), '#00e5ff');
     } else {
         updateOled('READY', `TOTAL: ${totalImpressas}`, '#00e5ff');
     }
@@ -386,29 +415,33 @@ async function createPolaroidTexture(item) {
     ctx.fillStyle = vignette;
     ctx.fillRect(34, 30, 444, 412);
 
+    // Selo do evento
     ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.88)';
     ctx.fillRect(392, 376, 74, 54);
     ctx.font = '32px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(item.badge, 429, 414);
 
-    ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#111827';
-    ctx.fillRect(34, 458, 444, 78);
+    // Faixa destacada do @usuario
+    ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#0f172a';
+    ctx.fillRect(30, 454, 452, 86);
 
-    ctx.strokeStyle = item.tier === 'vip' ? '#ffd700' : (item.tier === 'rose' ? '#ff4d8d' : '#00e5ff');
-    ctx.lineWidth = 4;
-    ctx.strokeRect(36, 460, 440, 74);
+    const accent = item.tier === 'vip' ? '#ffd700' : (item.tier === 'rose' ? '#ff4d8d' : '#00e5ff');
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(32, 456, 448, 82);
 
     ctx.fillStyle = item.tier === 'vip' ? '#ffd700' : '#ffffff';
-    ctx.font = '900 40px "Segoe UI", sans-serif';
+    ctx.font = '900 44px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    const displayName = truncateText(ctx, item.nome, 412);
-    ctx.fillText(displayName, 256, 511);
+    const displayName = truncateText(ctx, item.nome, 420);
+    ctx.fillText(displayName, 256, 512);
 
+    const tierLabel = item.tier === 'vip' ? 'SUPER VIP' : (item.tier === 'rose' ? 'NEON ROSE' : 'CLASSIC');
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     ctx.fillStyle = item.tier === 'vip' ? '#3b2400' : '#334155';
-    ctx.font = 'bold 21px monospace';
-    ctx.fillText(`LIVE SHOT • ${hora}`, 256, 578);
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(`${tierLabel} • ${hora}`, 256, 580);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -524,6 +557,7 @@ let activePrintJob = null;
 function updateQueueUI() {
     document.getElementById('queue-status').textContent = `Fila: ${queue.length}`;
     document.getElementById('total-printed').textContent = `${totalImpressas} FOTOS`;
+    if (!isPrinting) setIdleOled();
 }
 
 function insertByPriority(entry) {
@@ -548,7 +582,6 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
     );
     const foto = customPhoto || avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
 
-    // Limita repetições rápidas do mesmo @ na fila padrão para dar espaço a mais gente
     if (validTier === 'standard') {
         const now = Date.now();
         const lastSeen = recentStandardUsers.get(nome) || 0;
@@ -631,10 +664,16 @@ function layoutClothesline() {
     });
 }
 
-function attachToClothesline(cardMesh) {
+function attachToClothesline(cardMesh, tier) {
+    const clipColor = tier === 'vip' ? 0xffd700 : (tier === 'rose' ? 0xff4d8d : 0xd9a441);
+    const clipMat = new THREE.MeshStandardMaterial({
+        color: clipColor,
+        roughness: 0.25,
+        metalness: 0.75
+    });
     const clip = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.24, 0.14),
-        goldAccentMat
+        clipMat
     );
     clip.position.set(0, 0.79, 0);
     cardMesh.add(clip);
@@ -674,6 +713,10 @@ function animate() {
     controls.update();
 
     printerGroup.position.y = Math.sin(elapsed * 2.2) * 0.015;
+
+    ambientMotes.forEach((mote) => {
+        mote.position.y = mote.userData.baseY + Math.sin(elapsed * mote.userData.speed + mote.userData.phase) * 0.18;
+    });
 
     if (activePrintJob) {
         const job = activePrintJob;
@@ -717,17 +760,18 @@ function animate() {
 
             if (t >= 1) {
                 scene.remove(job.mesh);
-                attachToClothesline(job.mesh);
+                attachToClothesline(job.mesh, job.item.tier);
 
                 totalImpressas++;
                 isPrinting = false;
+                const finishedTier = job.item.tier;
                 activePrintJob = null;
 
                 ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
                 slotGlowLight.intensity = 0;
-                setIdleOled();
                 updateQueueUI();
                 scheduleNextPrint();
+                return;
             }
         }
     }
@@ -759,21 +803,63 @@ function animate() {
 }
 animate();
 
-// --- 11. EVENTOS DE INTERFACE, PAUSA E INTEGRAÇÃO ---
+// --- 11. CONTROLES, MODO DEMO E PONTE DE EVENTOS ---
+function syncHeaderBadges() {
+    const brandPill = document.getElementById('brand-pill');
+    const brandText = document.getElementById('brand-status-text');
+    brandPill.classList.toggle('paused', isPaused);
+    brandPill.classList.toggle('demo-active', !isPaused && isDemoMode);
+
+    if (isPaused) {
+        brandText.textContent = 'FILA PAUSADA';
+    } else if (isDemoMode) {
+        brandText.textContent = 'STUDIO 3D • AUTO DEMO';
+    } else {
+        brandText.textContent = 'STUDIO 3D LIVE';
+    }
+}
+
 function togglePauseState() {
     isPaused = !isPaused;
     const pauseBtn = document.getElementById('toggle-pause');
-    const brandPill = document.querySelector('.brand-pill');
-
     pauseBtn.textContent = isPaused ? '▶️' : '⏸️';
-    pauseBtn.classList.toggle('active-state', isPaused);
-    brandPill.classList.toggle('paused', isPaused);
+    pauseBtn.classList.toggle('paused-state', isPaused);
+    syncHeaderBadges();
 
     if (!isPrinting) {
         ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
         setIdleOled();
         if (!isPaused) processNextPrint();
     }
+}
+
+function triggerDemoStep() {
+    if (isPaused) return;
+    const roll = Math.random();
+    if (roll > 0.85) {
+        enqueuePrint('vip', '👑');
+    } else if (roll > 0.58) {
+        enqueuePrint('rose', '🌹');
+    } else {
+        enqueuePrint('standard', '💬');
+    }
+}
+
+function setDemoMode(enabled) {
+    isDemoMode = Boolean(enabled);
+    const demoBtn = document.getElementById('toggle-demo');
+    demoBtn.classList.toggle('active-state', isDemoMode);
+
+    if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+    }
+
+    if (isDemoMode) {
+        triggerDemoStep();
+        demoTimer = setInterval(triggerDemoStep, DEMO_INTERVAL_MS);
+    }
+    syncHeaderBadges();
 }
 
 window.addEventListener('resize', () => {
@@ -790,18 +876,40 @@ document.querySelectorAll('.btn-sim').forEach((btn) => {
     });
 });
 
+document.getElementById('toggle-demo').addEventListener('click', () => {
+    setDemoMode(!isDemoMode);
+});
+
 document.getElementById('toggle-pause').addEventListener('click', togglePauseState);
 
 document.getElementById('toggle-hud').addEventListener('click', () => {
     document.getElementById('controls-panel').classList.toggle('hidden');
 });
 
-// Interface pronta para receber eventos externos (ex.: ponte/WebSocket da live)
+window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'LIVE_PRINTER_EVENT') {
+        enqueuePrint(data.tier, data.badge, data.username, data.avatar);
+    } else if (data.type === 'LIVE_PRINTER_PAUSE') {
+        if (Boolean(data.paused) !== isPaused) togglePauseState();
+    } else if (data.type === 'LIVE_PRINTER_DEMO') {
+        setDemoMode(Boolean(data.enabled));
+    }
+});
+
 window.LivePrinter = {
     pushEvent({ tier = 'standard', badge, username, avatar } = {}) {
         return enqueuePrint(tier, badge, username, avatar);
     },
     setPaused(paused) {
         if (Boolean(paused) !== isPaused) togglePauseState();
+    },
+    setDemoMode(enabled) {
+        setDemoMode(enabled);
+    },
+    clearQueue() {
+        queue.length = 0;
+        updateQueueUI();
     }
 };
