@@ -24,22 +24,22 @@ let audioCtx = null;
 const queue = [];
 const linePolaroids = [];
 const particles = [];
-const MAX_LINE_PHOTOS = 10;
+const MAX_LINE_PHOTOS = 6;
 
 // --- 1. CENA 3D, CÂMERA E RENDERER ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0e1a);
-scene.fog = new THREE.FogExp2(0x0c0e1a, 0.032);
+scene.fog = new THREE.FogExp2(0x0c0e1a, 0.028);
 
 const isMobilePortrait = window.innerHeight > window.innerWidth;
 const camera = new THREE.PerspectiveCamera(
-    isMobilePortrait ? 52 : 42,
+    isMobilePortrait ? 54 : 44,
     window.innerWidth / window.innerHeight,
     0.1,
     100
 );
-camera.position.set(0, isMobilePortrait ? 3.8 : 3.4, isMobilePortrait ? 10.2 : 8.2);
+camera.position.set(0, isMobilePortrait ? 3.8 : 3.5, isMobilePortrait ? 10.6 : 8.6);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -54,15 +54,15 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
-controls.minDistance = 5.0;
-controls.maxDistance = 14.0;
+controls.minDistance = 5.2;
+controls.maxDistance = 14.5;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.minPolarAngle = Math.PI * 0.15;
-controls.target.set(0, 1.35, -0.2);
+controls.target.set(0, 1.45, -0.3);
 controls.update();
 
 // --- 2. ILUMINAÇÃO DE ESTÚDIO ---
-const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x1e2238, 1.1);
+const hemiLight = new THREE.HemisphereLight(0xddeeff, 0x1e2238, 1.15);
 scene.add(hemiLight);
 
 const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.6);
@@ -87,7 +87,7 @@ slotGlowLight.position.set(0, 1.1, 1.5);
 scene.add(slotGlowLight);
 
 // --- 3. MESA E CENÁRIO ---
-const tableGeo = new THREE.CylinderGeometry(7.5, 7.5, 0.4, 64);
+const tableGeo = new THREE.CylinderGeometry(7.8, 7.8, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
     color: 0x181b2c,
     roughness: 0.35,
@@ -138,32 +138,27 @@ const goldAccentMat = new THREE.MeshStandardMaterial({
     metalness: 0.82
 });
 
-// Base inferior
 const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.35, 2.4), darkTrimMat);
 baseMesh.position.y = 0.175;
 baseMesh.castShadow = true;
 baseMesh.receiveShadow = true;
 printerGroup.add(baseMesh);
 
-// Corpo principal
 const chassisMesh = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.15, 2.2), bodyMat);
 chassisMesh.position.y = 0.85;
 chassisMesh.castShadow = true;
 chassisMesh.receiveShadow = true;
 printerGroup.add(chassisMesh);
 
-// Tampa superior
 const topCover = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.22, 2.24), bodyMat);
 topCover.position.y = 1.48;
 topCover.castShadow = true;
 printerGroup.add(topCover);
 
-// Friso dourado frontal
 const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.08, 2.26), goldAccentMat);
 frontTrim.position.y = 1.36;
 printerGroup.add(frontTrim);
 
-// Bandeja traseira de papel fotográfico
 const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.1, 0.14), darkTrimMat);
 trayBack.position.set(0, 1.85, -0.75);
 trayBack.rotation.x = -0.25;
@@ -178,7 +173,6 @@ paperStack.position.set(0, 1.88, -0.66);
 paperStack.rotation.x = -0.25;
 printerGroup.add(paperStack);
 
-// Fenda de ejeção frontal + roletes internos
 const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.24, 0.22), darkTrimMat);
 slotFrame.position.set(0, 0.72, 1.08);
 printerGroup.add(slotFrame);
@@ -193,14 +187,13 @@ const rollerBottom = new THREE.Mesh(rollerGeo, chromeMat);
 rollerBottom.position.set(0, 0.67, 1.08);
 printerGroup.add(rollerBottom);
 
-// Bandeja frontal de saída
 const outputLip = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.06, 0.55), chromeMat);
 outputLip.position.set(0, 0.56, 1.32);
 outputLip.rotation.x = 0.08;
 outputLip.receiveShadow = true;
 printerGroup.add(outputLip);
 
-// Visor OLED Dinâmico (CanvasTexture)
+// Visor OLED Dinâmico
 const oledCanvas = document.createElement('canvas');
 oledCanvas.width = 256;
 oledCanvas.height = 128;
@@ -241,7 +234,6 @@ function updateOled(statusText, subText, accentColor = '#00e5ff') {
 }
 updateOled('READY', 'AGUARDANDO LIVE', '#00e5ff');
 
-// LEDs de status e botão físico
 const ledStatusMat = new THREE.MeshBasicMaterial({ color: 0x00ff66 });
 const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), ledStatusMat);
 ledStatus.position.set(0.95, 1.6, 0.72);
@@ -251,26 +243,26 @@ const powerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24)
 powerBtn.position.set(0.65, 1.6, 0.72);
 printerGroup.add(powerBtn);
 
-// --- 5. VARAL 3D ILUMINADO AO FUNDO ---
+// --- 5. VARAL 3D AMPLO E BEM ESPAÇADO ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(0, 3.05, -2.1);
+lineGroup.position.set(0, 3.25, -2.35);
 scene.add(lineGroup);
 
-const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 3.5, 16);
+const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 3.8, 16);
 const leftPole = new THREE.Mesh(poleGeo, darkTrimMat);
-leftPole.position.set(-3.3, -1.55, 0);
+leftPole.position.set(-4.2, -1.7, 0);
 lineGroup.add(leftPole);
 
 const rightPole = new THREE.Mesh(poleGeo, darkTrimMat);
-rightPole.position.set(3.3, -1.55, 0);
+rightPole.position.set(4.2, -1.7, 0);
 lineGroup.add(rightPole);
 
 const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.3, 0.15, 0),
-    new THREE.Vector3(-1.65, -0.08, 0),
-    new THREE.Vector3(0, -0.15, 0),
-    new THREE.Vector3(1.65, -0.08, 0),
-    new THREE.Vector3(3.3, 0.15, 0)
+    new THREE.Vector3(-4.2, 0.18, 0),
+    new THREE.Vector3(-2.1, -0.06, 0),
+    new THREE.Vector3(0, -0.14, 0),
+    new THREE.Vector3(2.1, -0.06, 0),
+    new THREE.Vector3(4.2, 0.18, 0)
 ]);
 const ropeGeo = new THREE.TubeGeometry(curve, 48, 0.02, 8, false);
 const ropeMat = new THREE.MeshStandardMaterial({
@@ -281,18 +273,19 @@ const ropeMat = new THREE.MeshStandardMaterial({
 const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat);
 lineGroup.add(ropeMesh);
 
-for (let i = 1; i <= 9; i++) {
-    const t = i / 10;
+// Lâmpadas posicionadas um pouco acima do cabo para não encostar nas fotos
+for (let i = 1; i <= 7; i++) {
+    const t = i / 8;
     const pt = curve.getPoint(t);
     const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.06, 12, 12),
+        new THREE.SphereGeometry(0.055, 12, 12),
         new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd700 : 0xff5500 })
     );
-    bulb.position.copy(pt).add(new THREE.Vector3(0, -0.06, 0));
+    bulb.position.copy(pt).add(new THREE.Vector3(0, 0.08, 0.02));
     lineGroup.add(bulb);
 }
 
-// --- 6. GERADOR PROCEDURAL DE TEXTURA DA POLAROID ---
+// --- 6. GERADOR PROCEDURAL DE TEXTURA COM @USUARIO BEM VISÍVEL ---
 function loadImageSafe(url) {
     return new Promise((resolve) => {
         const img = new Image();
@@ -325,43 +318,52 @@ async function createPolaroidTexture(item) {
     }
     ctx.fillRect(0, 0, 512, 640);
 
+    // Área da foto ligeiramente compactada para dar mais destaque ao rodapé do @usuario
     ctx.fillStyle = '#141622';
-    ctx.fillRect(36, 36, 440, 440);
+    ctx.fillRect(34, 30, 444, 412);
 
     const img = await loadImageSafe(item.foto);
     if (img) {
-        ctx.drawImage(img, 36, 36, 440, 440);
+        ctx.drawImage(img, 34, 30, 444, 412);
     } else {
         ctx.fillStyle = '#2b2f45';
-        ctx.fillRect(36, 36, 440, 440);
+        ctx.fillRect(34, 30, 444, 412);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 120px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(item.nome.slice(1, 3).toUpperCase(), 256, 295);
+        ctx.fillText(item.nome.slice(1, 3).toUpperCase(), 256, 275);
     }
 
-    const vignette = ctx.createRadialGradient(256, 256, 140, 256, 256, 310);
+    const vignette = ctx.createRadialGradient(256, 236, 130, 256, 236, 300);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
-    vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vignette;
-    ctx.fillRect(36, 36, 440, 440);
+    ctx.fillRect(34, 30, 444, 412);
 
-    ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.85)';
-    ctx.fillRect(386, 404, 76, 56);
-
-    ctx.font = '34px sans-serif';
+    // Selo do evento
+    ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.88)';
+    ctx.fillRect(392, 376, 74, 54);
+    ctx.font = '32px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(item.badge, 424, 444);
+    ctx.fillText(item.badge, 429, 414);
 
-    ctx.fillStyle = '#11131c';
-    ctx.font = '900 34px "Segoe UI", sans-serif';
+    // Placa/faixa de destaque para o @usuario
+    ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#111827';
+    ctx.fillRect(34, 458, 444, 78);
+
+    ctx.strokeStyle = item.tier === 'vip' ? '#ffd700' : (item.tier === 'rose' ? '#ff4d8d' : '#00e5ff');
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 460, 440, 74);
+
+    ctx.fillStyle = item.tier === 'vip' ? '#ffd700' : '#ffffff';
+    ctx.font = '900 42px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(item.nome, 256, 545, 440);
+    ctx.fillText(item.nome, 256, 511, 416);
 
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    ctx.fillStyle = item.tier === 'vip' ? '#4a2e00' : '#555b6e';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(`LIVE SHOT • ${hora}`, 256, 588);
+    ctx.fillStyle = item.tier === 'vip' ? '#3b2400' : '#334155';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(`LIVE SHOT • ${hora}`, 256, 578);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -502,7 +504,7 @@ async function processNextPrint() {
 
     const texture = await createPolaroidTexture(item);
 
-    const cardGeo = new THREE.PlaneGeometry(1.18, 1.48, 1, 12);
+    const cardGeo = new THREE.PlaneGeometry(1.26, 1.58, 1, 12);
     const cardMat = new THREE.MeshStandardMaterial({
         map: texture,
         roughness: item.tier === 'vip' ? 0.22 : 0.38,
@@ -527,12 +529,28 @@ async function processNextPrint() {
     };
 }
 
+function layoutClothesline() {
+    const count = linePolaroids.length;
+    if (count === 0) return;
+
+    linePolaroids.forEach((entry, idx) => {
+        // Distribui uniformemente entre 14% e 86% do cabo para não encostar nas pontas nem sobrepor
+        const ratio = count === 1 ? 0.5 : idx / (count - 1);
+        const t = 0.14 + ratio * 0.72;
+        const pt = curve.getPoint(t);
+        const zOffset = 0.08 + (idx % 2) * 0.04;
+        entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58, zOffset);
+        entry.mesh.scale.setScalar(0.68);
+        entry.mesh.rotation.set(0, 0, 0);
+    });
+}
+
 function attachToClothesline(cardMesh) {
     const clip = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.24, 0.14),
         goldAccentMat
     );
-    clip.position.set(0, 0.74, 0);
+    clip.position.set(0, 0.79, 0);
     cardMesh.add(clip);
 
     lineGroup.add(cardMesh);
@@ -548,13 +566,7 @@ function attachToClothesline(cardMesh) {
         removed.mesh.material.dispose();
     }
 
-    linePolaroids.forEach((entry, idx) => {
-        const t = (idx + 1) / (MAX_LINE_PHOTOS + 1);
-        const pt = curve.getPoint(t);
-        entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.62, 0.04);
-        entry.mesh.scale.setScalar(0.68);
-        entry.mesh.rotation.set(0, 0, 0);
-    });
+    layoutClothesline();
 }
 
 // --- 10. LOOP DE ANIMAÇÃO ---
@@ -602,7 +614,7 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
-            const destWorld = new THREE.Vector3(-2.6, 2.45, -2.05);
+            const destWorld = new THREE.Vector3(-3.1, 2.6, -2.25);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
             job.mesh.position.y += Math.sin(t * Math.PI) * 0.85;
             job.mesh.rotation.x = THREE.MathUtils.lerp(-Math.PI * 0.42, 0, smooth);
