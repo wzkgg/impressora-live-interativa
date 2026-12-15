@@ -1,1 +1,462 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    user-select: none;
+}
 
+body {
+    background-color: #0d0d13;
+    background-image: radial-gradient(circle at top, #1e1435 0%, #0d0d13 100%);
+    color: #ffffff;
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.decor-lights {
+    position: absolute;
+    top: 18px;
+    width: 100%;
+    height: 40px;
+    background: radial-gradient(ellipse at top, rgba(255, 191, 0, 0.2) 0%, transparent 70%);
+    pointer-events: none;
+    display: flex;
+    justify-content: space-around;
+    z-index: 1;
+}
+
+.light-bulb {
+    width: 12px;
+    height: 16px;
+    background: #ffd700;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    box-shadow: 0 0 15px #ffaa00, 0 0 25px #ff8800;
+    animation: flicker 1.5s infinite alternate;
+}
+
+.light-bulb:nth-child(even) {
+    background: #ff4500;
+    box-shadow: 0 0 15px #ff4500, 0 0 25px #ff0000;
+    animation-delay: 0.3s;
+}
+
+@keyframes flicker {
+    0% { opacity: 0.7; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1.05); }
+}
+
+.clothesline {
+    position: absolute;
+    top: 76px;
+    width: 92%;
+    height: 2px;
+    background: rgba(255, 215, 0, 0.4);
+    box-shadow: 0 1px 5px rgba(255, 215, 0, 0.3);
+    z-index: 2;
+}
+
+.gallery-container {
+    position: absolute;
+    top: 78px;
+    width: 92%;
+    height: 180px;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-start;
+    align-items: flex-start;
+    overflow-x: auto;
+    padding: 10px;
+    scroll-behavior: smooth;
+    z-index: 3;
+}
+
+.gallery-container::-webkit-scrollbar {
+    height: 4px;
+}
+
+.gallery-container::-webkit-scrollbar-thumb {
+    background: #ff9900;
+    border-radius: 10px;
+}
+
+.polaroid {
+    width: 72px;
+    height: 92px;
+    background: #ffffff;
+    padding: 5px;
+    border-radius: 3px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: top center;
+    animation: swing 3s ease-in-out infinite alternate;
+    position: relative;
+    flex-shrink: 0;
+    border: 1px solid #ddd;
+}
+
+.polaroid::before {
+    content: '📌';
+    position: absolute;
+    top: -12px;
+    left: calc(50% - 7px);
+    font-size: 11px;
+    z-index: 5;
+}
+
+.polaroid-img {
+    width: 100%;
+    height: 62px;
+    background: #222;
+    object-fit: cover;
+    border-radius: 2px;
+}
+
+.polaroid-name {
+    color: #111111;
+    font-size: 8px;
+    font-weight: bold;
+    margin-top: 5px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.polaroid-badge {
+    position: absolute;
+    bottom: 24px;
+    right: 4px;
+    font-size: 7px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: #ffaa00;
+    color: #000000;
+    font-weight: bold;
+}
+
+@keyframes swing {
+    0% { transform: rotate(-3deg); }
+    100% { transform: rotate(3deg); }
+}
+
+.main-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 130px;
+    z-index: 4;
+    position: relative;
+    width: 100%;
+    padding: 0 12px;
+}
+
+.title-banner {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.title-banner h1 {
+    font-size: clamp(20px, 5vw, 28px);
+    text-transform: uppercase;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 0 0 10px #ff9900, 0 0 20px #ff5500;
+}
+
+.title-banner p {
+    font-size: 12px;
+    color: #ffd700;
+    font-weight: bold;
+    text-shadow: 0 1px 2px #000000;
+}
+
+.printer-box {
+    position: relative;
+    width: 250px;
+    height: 136px;
+    background: linear-gradient(135deg, #eaeaea 0%, #b8b8b8 100%);
+    border-radius: 16px 16px 12px 12px;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6),
+                inset 0 2px 4px #ffffff,
+                0 0 20px rgba(255, 170, 0, 0.3);
+    border-bottom: 8px solid #777;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.printer-top {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 38px;
+    background: #dcdcdc;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 3px solid #999;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 18px;
+}
+
+.printer-screen {
+    min-width: 52px;
+    padding: 0 6px;
+    height: 22px;
+    background: #00e5ff;
+    border-radius: 4px;
+    box-shadow: 0 0 8px #00e5ff;
+    font-size: 8px;
+    color: #000000;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pulse-screen 1.5s infinite alternate;
+}
+
+@keyframes pulse-screen {
+    0% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+.printer-leds {
+    display: flex;
+    gap: 5px;
+}
+
+.led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00ff00;
+    box-shadow: 0 0 5px #00ff00;
+}
+
+.led.working {
+    background: #ff3300;
+    box-shadow: 0 0 8px #ff3300;
+    animation: blink-led 0.3s infinite alternate;
+}
+
+@keyframes blink-led {
+    0% { opacity: 0.3; }
+    100% { opacity: 1; }
+}
+
+.printer-slot {
+    width: 176px;
+    height: 12px;
+    background: #111111;
+    border-radius: 6px;
+    margin-bottom: 38px;
+    box-shadow: inset 0 2px 5px #000000;
+    position: relative;
+    z-index: 6;
+}
+
+.printer-slot-glow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    box-shadow: 0 0 10px rgba(255, 170, 0, 0);
+    border-radius: 6px;
+    transition: 0.2s;
+}
+
+.printer-slot-glow.printing {
+    box-shadow: 0 0 15px #ffaa00;
+    background: rgba(255, 170, 0, 0.2);
+}
+
+.printing-photo {
+    position: absolute;
+    bottom: 42px;
+    width: 108px;
+    height: 136px;
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 4px;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 5;
+    transform-origin: top center;
+    transform: translateY(-20px) scale(0.1);
+    opacity: 0;
+    border: 1px solid #ccc;
+}
+
+.printing-photo .photo-box {
+    width: 100%;
+    height: 92px;
+    background: #333;
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.printing-photo .photo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.printing-photo .photo-name {
+    color: #111111;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 8px;
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes print-out {
+    0% {
+        transform: translateY(-20px) scaleY(0) scaleX(0.9);
+        opacity: 0;
+    }
+    30% {
+        transform: translateY(10px) scaleY(0.4) scaleX(0.95);
+        opacity: 1;
+    }
+    70% {
+        transform: translateY(40px) scaleY(0.9) scaleX(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(70px) scaleY(1) scaleX(1);
+        opacity: 1;
+    }
+}
+
+@keyframes fly-to-line {
+    0% {
+        transform: translateY(70px) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-290px) translateX(var(--fly-x, -50px)) scale(0.6) rotate(15deg);
+        opacity: 0;
+    }
+}
+
+.controls-panel {
+    width: calc(100% - 24px);
+    max-width: 500px;
+    background: rgba(20, 20, 35, 0.92);
+    border: 2px solid #ff9900;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    z-index: 10;
+}
+
+.controls-header {
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #ff9900;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.btn-sim {
+    background: linear-gradient(135deg, #ff9900 0%, #ff5500 100%);
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+    touch-action: manipulation;
+}
+
+.btn-sim:hover {
+    transform: scale(1.03);
+    filter: brightness(1.1);
+}
+
+.btn-sim:active {
+    transform: scale(0.97);
+}
+
+.btn-sub {
+    font-size: 10px;
+    opacity: 0.9;
+}
+
+.btn-sim.rosa {
+    background: linear-gradient(135deg, #ff4081 0%, #e01b5d 100%);
+}
+
+.btn-sim.comentario {
+    background: linear-gradient(135deg, #00c853 0%, #009624 100%);
+}
+
+.btn-sim.presente-top {
+    background: linear-gradient(135deg, #7b1fa2 0%, #4a148c 100%);
+}
+
+.counter-badge {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    color: #ffd700;
+    border: 1px solid #ffd700;
+}
+
+.camera-flash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 0.1s ease-out;
+}
+
+.camera-flash.active {
+    opacity: 0.9;
+}
