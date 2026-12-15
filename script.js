@@ -90,11 +90,62 @@ controls.minPolarAngle = Math.PI * 0.15;
 controls.target.set(0, initialCam.targetY, -0.4);
 controls.update();
 
-// --- 2. ILUMINAÇÃO DE ESTÚDIO ---
+// --- 2. TEXTURAS PROCEDURAIS DE SUPERFÍCIE ---
+function createMicroGrainTexture(baseVal = 190, variance = 28, repeat = 6) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.createImageData(128, 128);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+        const delta = (Math.random() - 0.5) * variance * 2;
+        const v = Math.max(0, Math.min(255, Math.round(baseVal + delta)));
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    return tex;
+}
+
+function createBrushedMetalTexture(baseVal = 175, repeat = 4) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = `rgb(${baseVal},${baseVal},${baseVal})`;
+    ctx.fillRect(0, 0, 128, 128);
+
+    for (let y = 0; y < 128; y++) {
+        const streak = baseVal + Math.round((Math.random() - 0.5) * 34);
+        ctx.fillStyle = `rgba(${streak},${streak},${streak},0.45)`;
+        ctx.fillRect(0, y, 128, 1);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    return tex;
+}
+
+const plasticBumpMap = createMicroGrainTexture(160, 26, 8);
+const brushedBumpMap = createBrushedMetalTexture(165, 5);
+
+// --- 3. ILUMINAÇÃO DE ESTÚDIO ---
 const hemiLight = new THREE.HemisphereLight(0xe6f0ff, 0x222640, 1.25);
 scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.7);
+const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.75);
 keyLight.position.set(4.5, 8.5, 6.0);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
@@ -115,7 +166,7 @@ const slotGlowLight = new THREE.PointLight(0xffaa00, 0, 4.2);
 slotGlowLight.position.set(0, 1.1, 1.5);
 scene.add(slotGlowLight);
 
-// --- 3. MESA, CENÁRIO E PARTÍCULAS AMBIENTE ---
+// --- 4. MESA, CENÁRIO E PARTÍCULAS AMBIENTE ---
 const tableGeo = new THREE.CylinderGeometry(8.2, 8.2, 0.4, 64);
 const tableMat = new THREE.MeshStandardMaterial({
     color: 0x1a1e33,
@@ -161,39 +212,61 @@ for (let i = 0; i < 24; i++) {
     ambientMotes.push(mote);
 }
 
-// --- 4. MODELAGEM 3D DA IMPRESSORA ---
+// --- 5. MODELAGEM 3D REALISTA DA IMPRESSORA ---
 const printerGroup = new THREE.Group();
 scene.add(printerGroup);
 
 const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xf7f5f0,
-    roughness: 0.25,
-    metalness: 0.1
+    color: 0xf4f1ea,
+    roughness: 0.34,
+    metalness: 0.08,
+    bumpMap: plasticBumpMap,
+    bumpScale: 0.004
 });
 
 const darkTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x1e2130,
-    roughness: 0.38,
-    metalness: 0.6
+    color: 0x1a1d2b,
+    roughness: 0.42,
+    metalness: 0.55,
+    bumpMap: brushedBumpMap,
+    bumpScale: 0.005
 });
 
 const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.15,
-    metalness: 0.88
+    color: 0xe6edf5,
+    roughness: 0.16,
+    metalness: 0.9,
+    bumpMap: brushedBumpMap,
+    bumpScale: 0.003
 });
 
 const goldAccentMat = new THREE.MeshStandardMaterial({
     color: 0xffb700,
     roughness: 0.22,
-    metalness: 0.82
+    metalness: 0.85,
+    bumpMap: brushedBumpMap,
+    bumpScale: 0.003
 });
 
-const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.35, 2.4), darkTrimMat);
-baseMesh.position.y = 0.175;
+const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.34, 2.42), darkTrimMat);
+baseMesh.position.y = 0.17;
 baseMesh.castShadow = true;
 baseMesh.receiveShadow = true;
 printerGroup.add(baseMesh);
+
+// Pés de borracha discretos sob a base
+const footGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.05, 16);
+const footCoords = [
+    [-1.35, 0.025, -0.95],
+    [1.35, 0.025, -0.95],
+    [-1.35, 0.025, 0.95],
+    [1.35, 0.025, 0.95]
+];
+footCoords.forEach(([fx, fy, fz]) => {
+    const foot = new THREE.Mesh(footGeo, darkTrimMat);
+    foot.position.set(fx, fy, fz);
+    printerGroup.add(foot);
+});
 
 const chassisMesh = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.15, 2.2), bodyMat);
 chassisMesh.position.y = 0.85;
@@ -201,34 +274,64 @@ chassisMesh.castShadow = true;
 chassisMesh.receiveShadow = true;
 printerGroup.add(chassisMesh);
 
-const topCover = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.22, 2.24), bodyMat);
+// Painel frontal chanfrado / rebaixo de acabamento
+const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.82, 0.04), bodyMat);
+frontBezel.position.set(0, 0.92, 1.11);
+frontBezel.castShadow = true;
+frontBezel.receiveShadow = true;
+printerGroup.add(frontBezel);
+
+// Grelhas de ventilação nas laterais
+const ventGeo = new THREE.BoxGeometry(0.03, 0.035, 0.65);
+for (let i = 0; i < 6; i++) {
+    const yPos = 0.72 + i * 0.08;
+    const leftVent = new THREE.Mesh(ventGeo, darkTrimMat);
+    leftVent.position.set(-1.51, yPos, 0.15);
+    printerGroup.add(leftVent);
+
+    const rightVent = new THREE.Mesh(ventGeo, darkTrimMat);
+    rightVent.position.set(1.51, yPos, 0.15);
+    printerGroup.add(rightVent);
+}
+
+const topCover = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.22, 2.25), bodyMat);
 topCover.position.y = 1.48;
 topCover.castShadow = true;
 printerGroup.add(topCover);
 
-const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.08, 2.26), goldAccentMat);
+const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(3.07, 0.075, 2.27), goldAccentMat);
 frontTrim.position.y = 1.36;
 printerGroup.add(frontTrim);
 
-const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.1, 0.14), darkTrimMat);
+// Bandeja traseira com dobradiças e pilha de papel em camadas
+const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.12, 0.14), darkTrimMat);
 trayBack.position.set(0, 1.85, -0.75);
 trayBack.rotation.x = -0.25;
 trayBack.castShadow = true;
 printerGroup.add(trayBack);
 
+const hingeGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.24, 14);
+hingeGeo.rotateZ(Math.PI / 2);
+[-0.65, 0.65].forEach((hx) => {
+    const hinge = new THREE.Mesh(hingeGeo, chromeMat);
+    hinge.position.set(hx, 1.44, -0.88);
+    printerGroup.add(hinge);
+});
+
 const paperStack = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 0.95, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+    new THREE.BoxGeometry(1.52, 0.96, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: 0.45, bumpMap: plasticBumpMap, bumpScale: 0.002 })
 );
 paperStack.position.set(0, 1.88, -0.66);
 paperStack.rotation.x = -0.25;
 printerGroup.add(paperStack);
 
-const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.24, 0.22), darkTrimMat);
+// Fenda de saída, roletes e bandeja extensora
+const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.24, 0.24), darkTrimMat);
 slotFrame.position.set(0, 0.72, 1.08);
 printerGroup.add(slotFrame);
 
-const rollerGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.72, 20);
+const rollerGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.74, 20);
 rollerGeo.rotateZ(Math.PI / 2);
 const rollerTop = new THREE.Mesh(rollerGeo, chromeMat);
 rollerTop.position.set(0, 0.77, 1.08);
@@ -238,8 +341,8 @@ const rollerBottom = new THREE.Mesh(rollerGeo, chromeMat);
 rollerBottom.position.set(0, 0.67, 1.08);
 printerGroup.add(rollerBottom);
 
-const outputLip = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.06, 0.55), chromeMat);
-outputLip.position.set(0, 0.56, 1.32);
+const outputLip = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.06, 0.62), chromeMat);
+outputLip.position.set(0, 0.56, 1.35);
 outputLip.rotation.x = 0.08;
 outputLip.receiveShadow = true;
 printerGroup.add(outputLip);
@@ -251,7 +354,7 @@ oledCanvas.height = 128;
 const oledCtx = oledCanvas.getContext('2d');
 const oledTexture = new THREE.CanvasTexture(oledCanvas);
 
-const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 0.08), darkTrimMat);
+const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.54, 0.09), darkTrimMat);
 screenBezel.position.set(-0.78, 1.62, 0.65);
 screenBezel.rotation.x = -0.55;
 printerGroup.add(screenBezel);
@@ -304,7 +407,7 @@ const powerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24)
 powerBtn.position.set(0.65, 1.6, 0.72);
 printerGroup.add(powerBtn);
 
-// --- 5. VARAL 3D ELEVADO E LIVRE DA IMPRESSORA ---
+// --- 6. VARAL 3D ELEVADO E LIVRE DA IMPRESSORA ---
 const lineGroup = new THREE.Group();
 lineGroup.position.set(0, 4.15, -2.55);
 scene.add(lineGroup);
@@ -345,7 +448,7 @@ for (let i = 1; i <= 7; i++) {
     lineGroup.add(bulb);
 }
 
-// --- 6. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
+// --- 7. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
 function sanitizeHandle(rawName) {
     const clean = String(rawName || 'Espectador')
         .replace(/[\r\n]+/g, ' ')
@@ -471,7 +574,7 @@ async function createPolaroidTexture(item) {
     return texture;
 }
 
-// --- 7. PARTÍCULAS 3D ---
+// --- 8. PARTÍCULAS 3D ---
 function spawnCelebrationParticles(origin, colorHex, count = 26) {
     const geo = new THREE.OctahedronGeometry(0.065, 0);
     for (let i = 0; i < count; i++) {
@@ -492,7 +595,7 @@ function spawnCelebrationParticles(origin, colorHex, count = 26) {
     }
 }
 
-// --- 8. ÁUDIO PROCEDURAL REALISTA ---
+// --- 9. ÁUDIO PROCEDURAL REALISTA ---
 function getAudioContext() {
     if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -573,7 +676,7 @@ function playShutterSound() {
     osc.stop(now + 0.18);
 }
 
-// --- 9. FILA COM PRIORIDADE, COOLDOWN E CICLO 3D ---
+// --- 10. FILA COM PRIORIDADE, COOLDOWN E CICLO 3D ---
 let activePrintJob = null;
 
 function pruneCooldownMap(now = Date.now()) {
@@ -745,7 +848,7 @@ function scheduleNextPrint() {
     }, INTER_PRINT_DELAY_MS);
 }
 
-// --- 10. LOOP DE ANIMAÇÃO ---
+// --- 11. LOOP DE ANIMAÇÃO ---
 const clock = new THREE.Clock();
 
 function animate() {
@@ -845,7 +948,7 @@ function animate() {
 }
 animate();
 
-// --- 11. CONTROLES, MODO DEMO, WEBSOCKET E PONTE DE EVENTOS ---
+// --- 12. CONTROLES, MODO DEMO, WEBSOCKET E PONTE DE EVENTOS ---
 function syncHeaderBadges() {
     const brandPill = document.getElementById('brand-pill');
     const brandText = document.getElementById('brand-status-text');
