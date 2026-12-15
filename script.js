@@ -53,9 +53,9 @@ function getCameraConfig() {
     const portrait = window.innerHeight > window.innerWidth;
     return {
         fov: portrait ? 54 : 42,
-        pos: portrait ? [0, 3.5, 11.6] : [0.25, 2.85, 9.8],
-        targetX: portrait ? 0 : 0.35,
-        targetY: portrait ? 1.85 : 1.55
+        pos: portrait ? [0, 3.35, 11.8] : [0, 2.75, 10.2],
+        targetX: 0,
+        targetY: portrait ? 1.85 : 1.65
     };
 }
 
@@ -89,7 +89,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 5.0;
-controls.maxDistance = 15.5;
+controls.maxDistance = 16.0;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.minPolarAngle = Math.PI * 0.14;
 controls.target.set(initialCam.targetX, initialCam.targetY, -0.5);
@@ -189,7 +189,7 @@ sideFillLight.position.set(3.2, 4.2, -2.2);
 scene.add(sideFillLight);
 
 const slotGlowLight = new THREE.PointLight(0xffb700, 0, 4.2);
-slotGlowLight.position.set(-1.95, 1.65, -0.45);
+slotGlowLight.position.set(0, 1.65, -0.25);
 scene.add(slotGlowLight);
 
 // --- 4. MESA QUENTE DE ESTÚDIO, LÂMPADAS DE VIBE E PARTÍCULAS ---
@@ -206,7 +206,7 @@ table.position.y = -0.2;
 table.receiveShadow = true;
 scene.add(table);
 
-const glowFloorGeo = new THREE.CircleGeometry(4.2, 48);
+const glowFloorGeo = new THREE.CircleGeometry(4.4, 48);
 const glowFloorMat = new THREE.MeshBasicMaterial({
     color: 0xd98218,
     transparent: true,
@@ -214,13 +214,12 @@ const glowFloorMat = new THREE.MeshBasicMaterial({
 });
 const glowFloor = new THREE.Mesh(glowFloorGeo, glowFloorMat);
 glowFloor.rotation.x = -Math.PI / 2;
-glowFloor.position.set(-0.6, 0.01, -0.8);
+glowFloor.position.set(0, 0.01, -0.6);
 scene.add(glowFloor);
 
-// Cordão de lâmpadas amarelas quentes ao fundo estilo lugar de vibe
 function buildVibeStringLights() {
     const vibeGroup = new THREE.Group();
-    vibeGroup.position.set(0.2, 5.25, -4.4);
+    vibeGroup.position.set(0, 5.35, -4.4);
     scene.add(vibeGroup);
 
     const curve = new THREE.CatmullRomCurve3([
@@ -362,11 +361,11 @@ function createRoundedBox(width, height, depth, radius, bevelSize, material) {
     return mesh;
 }
 
-// --- 6. IMPRESSORA COMPACTA REALISTA (EJEÇÃO NATURAL DE BAIXO PARA CIMA) ---
-const basePrinterPos = new THREE.Vector3(-2.25, 0, -0.5);
+// --- 6. IMPRESSORA CENTRALIZADA (EJEÇÃO NATURAL DE BAIXO PARA CIMA) ---
+const basePrinterPos = new THREE.Vector3(0, 0, -0.35);
 const printerGroup = new THREE.Group();
 printerGroup.position.copy(basePrinterPos);
-printerGroup.rotation.y = 0.34;
+printerGroup.rotation.y = 0;
 scene.add(printerGroup);
 
 const satinWhiteMat = new THREE.MeshPhysicalMaterial({
@@ -421,7 +420,7 @@ printerGroup.add(mainBody);
 
 const frontLightBarMat = new THREE.MeshBasicMaterial({ color: 0xffc845 });
 const frontLightBar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.055, 0.03), frontLightBarMat);
-frontLightBar.position.set(0.05, 0.68, 1.035);
+frontLightBar.position.set(0, 0.68, 1.035);
 printerGroup.add(frontLightBar);
 
 for (let i = 0; i < 6; i++) {
@@ -434,30 +433,31 @@ const topDeck = createRoundedBox(2.58, 0.16, 2.04, 0.18, 0.03, satinWhiteMat);
 topDeck.position.y = 1.18;
 printerGroup.add(topDeck);
 
+// Fenda centralizada no topo da impressora
 const topSlotRecess = createRoundedBox(1.68, 0.08, 0.44, 0.05, 0.015, matteDarkMat);
-topSlotRecess.position.set(0.18, 1.25, -0.18);
+topSlotRecess.position.set(0, 1.25, -0.18);
 printerGroup.add(topSlotRecess);
 
 const topGlowStripMat = new THREE.MeshBasicMaterial({ color: 0xffb700 });
 const topGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.025, 0.04), topGlowStripMat);
-topGlowStrip.position.set(0.18, 1.28, -0.02);
+topGlowStrip.position.set(0, 1.28, -0.02);
 printerGroup.add(topGlowStrip);
 
 const rollerGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.54, 20);
 rollerGeo.rotateZ(Math.PI / 2);
 const rollerFront = new THREE.Mesh(rollerGeo, brushedChromeMat);
-rollerFront.position.set(0.18, 1.29, -0.08);
+rollerFront.position.set(0, 1.29, -0.08);
 printerGroup.add(rollerFront);
 
 const rollerBack = new THREE.Mesh(rollerGeo, brushedChromeMat);
-rollerBack.position.set(0.18, 1.29, -0.28);
+rollerBack.position.set(0, 1.29, -0.28);
 printerGroup.add(rollerBack);
 
 const frontSlotLip = createRoundedBox(1.68, 0.075, 0.09, 0.02, 0.01, satinWhiteMat);
-frontSlotLip.position.set(0.18, 1.275, -0.02);
+frontSlotLip.position.set(0, 1.275, -0.02);
 printerGroup.add(frontSlotLip);
 
-// Visor OLED inclinado
+// Visor OLED inclinado à esquerda
 const oledCanvas = document.createElement('canvas');
 oledCanvas.width = 256;
 oledCanvas.height = 128;
@@ -465,16 +465,16 @@ const oledCtx = oledCanvas.getContext('2d');
 const oledTexture = new THREE.CanvasTexture(oledCanvas);
 
 const oledGroup = new THREE.Group();
-oledGroup.position.set(-0.74, 1.37, 0.52);
+oledGroup.position.set(-0.92, 1.37, 0.56);
 oledGroup.rotation.x = -0.58;
-oledGroup.rotation.y = 0.18;
+oledGroup.rotation.y = 0.12;
 printerGroup.add(oledGroup);
 
-const oledHousing = createRoundedBox(0.84, 0.48, 0.07, 0.06, 0.015, pianoBlackMat);
+const oledHousing = createRoundedBox(0.76, 0.44, 0.07, 0.06, 0.015, pianoBlackMat);
 oledGroup.add(oledHousing);
 
 const oledScreenMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.7, 0.36),
+    new THREE.PlaneGeometry(0.64, 0.33),
     new THREE.MeshBasicMaterial({ map: oledTexture })
 );
 oledScreenMesh.position.z = 0.038;
@@ -512,22 +512,23 @@ function setIdleOled() {
 setIdleOled();
 
 const goldPowerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 24), brushedGoldMat);
-goldPowerBtn.position.set(0.68, 1.27, 0.62);
+goldPowerBtn.position.set(0.72, 1.27, 0.62);
 printerGroup.add(goldPowerBtn);
 
 const ledStatusMat = new THREE.MeshBasicMaterial({ color: 0x00ff66 });
 const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), ledStatusMat);
-ledStatus.position.set(0.96, 1.27, 0.62);
+ledStatus.position.set(0.98, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
-// --- 7. VARAL DUPLO COM PÉ ASSENTADO NA MESA ---
+// --- 7. VARAL CENTRALIZADO COM CORDAS PARA CIMA E PÉ ASSENTADO NA MESA ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(1.55, 3.55, -1.75);
+lineGroup.position.set(0, 3.85, -1.85);
 scene.add(lineGroup);
 
-const poleSpanX = 2.15;
-const footBottomLocalY = -3.55;
-const poleTopLocalY = 1.65;
+const poleSpanX = 2.35;
+// Base do pé assentada em y = 0 do mundo (lineGroup.y = 3.85 -> footBottomLocalY = -3.85)
+const footBottomLocalY = -3.85;
+const poleTopLocalY = 2.05;
 const poleHeight = poleTopLocalY - footBottomLocalY;
 const poleCenterY = (footBottomLocalY + poleTopLocalY) * 0.5;
 
@@ -600,8 +601,9 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     return wireCurve;
 }
 
-const topWireCurve = buildClotheslineWire(0.42, -0.02, poleSpanX, 0.11);
-const bottomWireCurve = buildClotheslineWire(-1.28, -0.02, poleSpanX, 0.11);
+// Cordas posicionadas mais para cima no varal
+const topWireCurve = buildClotheslineWire(0.88, -0.02, poleSpanX, 0.11);
+const bottomWireCurve = buildClotheslineWire(-0.72, -0.02, poleSpanX, 0.11);
 
 // --- 8. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
 function sanitizeHandle(rawName) {
@@ -831,7 +833,7 @@ function playShutterSound() {
     osc.stop(now + 0.18);
 }
 
-// --- 11. FILA, SUBIDA CONTÍNUA DE BAIXO PARA CIMA E VARAL DUPLO ---
+// --- 11. FILA, SUBIDA CONTÍNUA DE BAIXO PARA CIMA E VARAL CENTRALIZADO ---
 let activePrintJob = null;
 
 function pruneCooldownMap(now = Date.now()) {
@@ -896,8 +898,8 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
 
 function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
-    const startLocal = new THREE.Vector3(0.18, 1.05, -0.16);
-    const endLocal = new THREE.Vector3(0.18, 2.15, 0.04);
+    const startLocal = new THREE.Vector3(0, 1.05, -0.16);
+    const endLocal = new THREE.Vector3(0, 2.15, 0.04);
 
     return {
         startPos: printerGroup.localToWorld(startLocal.clone()),
@@ -1093,7 +1095,7 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
-            const destWorld = new THREE.Vector3(0.45, 3.25, -1.7);
+            const destWorld = new THREE.Vector3(0, 3.65, -1.8);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
             job.mesh.rotation.x = THREE.MathUtils.lerp(-0.04, 0, smooth);
             job.mesh.rotation.y = THREE.MathUtils.lerp(job.baseYaw, 0, smooth);
