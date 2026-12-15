@@ -254,7 +254,6 @@ baseMesh.castShadow = true;
 baseMesh.receiveShadow = true;
 printerGroup.add(baseMesh);
 
-// Pés de borracha discretos sob a base
 const footGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.05, 16);
 const footCoords = [
     [-1.35, 0.025, -0.95],
@@ -274,14 +273,12 @@ chassisMesh.castShadow = true;
 chassisMesh.receiveShadow = true;
 printerGroup.add(chassisMesh);
 
-// Painel frontal chanfrado / rebaixo de acabamento
 const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.82, 0.04), bodyMat);
 frontBezel.position.set(0, 0.92, 1.11);
 frontBezel.castShadow = true;
 frontBezel.receiveShadow = true;
 printerGroup.add(frontBezel);
 
-// Grelhas de ventilação nas laterais
 const ventGeo = new THREE.BoxGeometry(0.03, 0.035, 0.65);
 for (let i = 0; i < 6; i++) {
     const yPos = 0.72 + i * 0.08;
@@ -303,7 +300,6 @@ const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(3.07, 0.075, 2.27), goldA
 frontTrim.position.y = 1.36;
 printerGroup.add(frontTrim);
 
-// Bandeja traseira com dobradiças e pilha de papel em camadas
 const trayBack = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.12, 0.14), darkTrimMat);
 trayBack.position.set(0, 1.85, -0.75);
 trayBack.rotation.x = -0.25;
@@ -326,7 +322,6 @@ paperStack.position.set(0, 1.88, -0.66);
 paperStack.rotation.x = -0.25;
 printerGroup.add(paperStack);
 
-// Fenda de saída, roletes e bandeja extensora
 const slotFrame = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.24, 0.24), darkTrimMat);
 slotFrame.position.set(0, 0.72, 1.08);
 printerGroup.add(slotFrame);
@@ -826,6 +821,11 @@ function attachToClothesline(cardMesh, tier) {
     clip.position.set(0, 0.79, 0);
     cardMesh.add(clip);
 
+    // Mantém a posição exata na tela ao trocar de pai (scene -> lineGroup) sem saltar
+    scene.updateMatrixWorld(true);
+    lineGroup.updateMatrixWorld(true);
+    lineGroup.worldToLocal(cardMesh.position);
+
     lineGroup.add(cardMesh);
     linePolaroids.unshift({
         mesh: cardMesh,
@@ -859,6 +859,12 @@ function animate() {
     controls.update();
 
     printerGroup.position.y = Math.sin(elapsed * 2.2) * 0.015;
+
+    if (slotGlowLight.intensity > 0.01) {
+        slotGlowLight.intensity = THREE.MathUtils.lerp(slotGlowLight.intensity, 0, dt * 6);
+    } else {
+        slotGlowLight.intensity = 0;
+    }
 
     ambientMotes.forEach((mote) => {
         mote.position.y = mote.userData.baseY + Math.sin(elapsed * mote.userData.speed + mote.userData.phase) * 0.18;
@@ -913,7 +919,6 @@ function animate() {
                 activePrintJob = null;
 
                 ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
-                slotGlowLight.intensity = 0;
                 updateQueueUI();
                 scheduleNextPrint();
                 return;
