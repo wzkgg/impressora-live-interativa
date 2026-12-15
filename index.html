@@ -2,78 +2,62 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impressora de Fotos Live</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Impressora 3D Studio - Live Interativa</title>
     <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
 </head>
 <body>
-
+    <div id="canvas-container"></div>
     <div class="camera-flash" id="flash"></div>
 
-    <div class="decor-lights">
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
+    <!-- HUD Superior -->
+    <header class="hud-top">
+        <div class="brand-pill">
+            <span class="rec-dot"></span>
+            <span>STUDIO 3D LIVE</span>
+        </div>
+        <div class="hud-actions">
+            <span class="counter-badge" id="total-printed">0 FOTOS</span>
+            <button class="btn-icon" id="toggle-hud" type="button" title="Modo Live (Esconder controles)">👁️</button>
+        </div>
+    </header>
+
+    <!-- Legenda Flutuante -->
+    <div class="stage-callout" id="stage-callout">
+        <h1>IMPRESSORA DE FOTOS 3D</h1>
+        <p>Comente ou envie presentes para revelar sua Polaroid!</p>
     </div>
 
-    <div class="clothesline"></div>
-    <div class="gallery-container" id="gallery"></div>
-
-    <div class="main-stage">
-        <div class="title-banner">
-            <h1>IMPRESSORA DE FOTOS</h1>
-            <p>Comente ou envie presentes para imprimir sua foto!</p>
-        </div>
-
-        <div class="printer-box">
-            <div class="printer-top">
-                <div class="printer-screen" id="screen-text">READY</div>
-                <div class="printer-leds">
-                    <div class="led" id="led-indicator"></div>
-                </div>
-            </div>
-
-            <div class="printing-photo" id="printing-photo">
-                <div class="photo-box">
-                    <img id="current-photo" src="" alt="Avatar">
-                </div>
-                <div class="photo-name" id="current-name">Nome</div>
-            </div>
-
-            <div class="printer-slot">
-                <div class="printer-slot-glow" id="slot-glow"></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="controls-panel">
+    <!-- Painel de Simulação -->
+    <section class="controls-panel" id="controls-panel">
         <div class="controls-header">
-            <span>Simulador de Eventos da Live</span>
-            <span class="counter-badge" id="total-printed">Impressas: 0</span>
+            <span>Painel de Disparo (Teste)</span>
+            <span class="queue-status" id="queue-status">Fila: 0</span>
         </div>
         <div class="controls-grid">
-            <button class="btn-sim comentario" type="button" data-tipo="Comentário" data-badge="💬">
-                <span>💬 Comentou</span>
-                <span class="btn-sub">Qualquer palavra</span>
+            <button class="btn-sim comentario" type="button" data-tier="standard" data-badge="💬">
+                <span class="btn-title">💬 Comentário</span>
+                <span class="btn-sub">Polaroid Clássica</span>
             </button>
-            <button class="btn-sim rosa" type="button" data-tipo="Rosa 🌹" data-badge="🌹">
-                <span>🌹 Enviou Rosa</span>
-                <span class="btn-sub">1 Moeda</span>
+            <button class="btn-sim rosa" type="button" data-tier="rose" data-badge="🌹">
+                <span class="btn-title">🌹 Rosa</span>
+                <span class="btn-sub">Edição Neon</span>
             </button>
-            <button class="btn-sim presente-top" type="button" data-tipo="Presente VIP 👑" data-badge="👑">
-                <span>👑 Super Presente</span>
-                <span class="btn-sub">VIP / Especial</span>
+            <button class="btn-sim vip" type="button" data-tier="vip" data-badge="👑">
+                <span class="btn-title">👑 Super VIP</span>
+                <span class="btn-sub">Ouro + Partículas</span>
             </button>
         </div>
-    </div>
+    </section>
 
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 </body>
 </html>
