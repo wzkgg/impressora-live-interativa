@@ -250,7 +250,7 @@ function createRoundedBox(width, height, depth, radius, bevelSize, material) {
     return mesh;
 }
 
-// --- 6. IMPRESSORA COMPACTA REALISTA (EJEÇÃO NATURAL PARA CIMA) ---
+// --- 6. IMPRESSORA COMPACTA REALISTA (EJEÇÃO NATURAL DE BAIXO PARA CIMA) ---
 const basePrinterPos = new THREE.Vector3(-2.25, 0, -0.5);
 const printerGroup = new THREE.Group();
 printerGroup.position.copy(basePrinterPos);
@@ -408,14 +408,14 @@ const ledStatus = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), ledSta
 ledStatus.position.set(0.96, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
-// --- 7. VARAL DUPLO COM OS DOIS PAUS BEM VISÍVEIS NA TELA ---
+// --- 7. VARAL DUPLO COM POSTES E BASE DE APOIO (SEM PARECER FLUTUANDO) ---
 const lineGroup = new THREE.Group();
 lineGroup.position.set(1.55, 3.55, -1.75);
 scene.add(lineGroup);
 
 const poleSpanX = 2.15;
-const poleHeight = 2.65;
-const poleCenterY = -0.6;
+const poleHeight = 3.55;
+const poleCenterY = -1.05;
 
 [-poleSpanX, poleSpanX].forEach((px) => {
     const poleMesh = new THREE.Mesh(
@@ -437,12 +437,21 @@ const poleCenterY = -0.6;
     topCap.position.set(px, poleCenterY + poleHeight / 2 + 0.02, -0.02);
     lineGroup.add(topCap);
 
-    const bottomCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.09, 0.12, 18),
+    // Base/pedestal na parte inferior do poste para apoiar no cenário
+    const baseFoot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.1, 20),
+        matteDarkMat
+    );
+    baseFoot.position.set(px, poleCenterY - poleHeight / 2, -0.02);
+    baseFoot.receiveShadow = true;
+    lineGroup.add(baseFoot);
+
+    const baseRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.13, 0.06, 20),
         brushedGoldMat
     );
-    bottomCap.position.set(px, poleCenterY - poleHeight / 2 - 0.02, -0.02);
-    lineGroup.add(bottomCap);
+    baseRing.position.set(px, poleCenterY - poleHeight / 2 + 0.06, -0.02);
+    lineGroup.add(baseRing);
 });
 
 function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
@@ -580,7 +589,6 @@ async function createPolaroidTexture(item) {
     ctx.textAlign = 'center';
     ctx.fillText(item.badge, 429, 408);
 
-    // Faixa do @usuario maior, contrastada e fácil de ler na tela
     ctx.fillStyle = item.tier === 'vip' ? '#110c02' : '#090d16';
     ctx.fillRect(22, 442, 468, 112);
 
@@ -709,7 +717,7 @@ function playShutterSound() {
     osc.stop(now + 0.18);
 }
 
-// --- 11. FILA, DESLIZAMENTO NATURAL PARA CIMA E VARAL DUPLO ---
+// --- 11. FILA, SUBIDA CONTÍNUA DE BAIXO PARA CIMA E VARAL DUPLO ---
 let activePrintJob = null;
 
 function pruneCooldownMap(now = Date.now()) {
@@ -774,8 +782,9 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
 
 function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
-    const startLocal = new THREE.Vector3(0.18, 1.56, -0.14);
-    const endLocal = new THREE.Vector3(0.18, 2.22, 0.04);
+    // Começa bem de baixo dentro da fenda e sobe reto sem pular
+    const startLocal = new THREE.Vector3(0.18, 1.05, -0.16);
+    const endLocal = new THREE.Vector3(0.18, 2.15, 0.04);
 
     return {
         startPos: printerGroup.localToWorld(startLocal.clone()),
@@ -815,7 +824,7 @@ async function processNextPrint() {
     const cardMesh = new THREE.Mesh(cardGeo, cardMat);
     cardMesh.castShadow = true;
     cardMesh.position.copy(slide.startPos);
-    cardMesh.rotation.set(-0.14, slide.baseYaw, 0);
+    cardMesh.rotation.set(-0.12, slide.baseYaw, 0);
     cardMesh.scale.set(1, 1, 1);
     scene.add(cardMesh);
 
@@ -934,17 +943,18 @@ function animate() {
         const job = activePrintJob;
 
         if (job.phase === 'ejecting') {
-            job.progress += dt / 1.65;
+            job.progress += dt / 1.75;
             const t = Math.min(job.progress, 1);
-            const easeOut = 1 - Math.pow(1 - t, 2.5);
+            // Movimento suave sem "pulo" no início
+            const smooth = t * t * (3 - 2 * t);
 
             printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.002;
             printerGroup.position.y = basePrinterPos.y + Math.cos(elapsed * 48) * 0.0015;
             rollerFront.rotation.x += dt * 15;
             rollerBack.rotation.x += dt * 15;
 
-            job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, easeOut);
-            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.14, -0.04, easeOut);
+            job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, smooth);
+            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.12, -0.04, smooth);
 
             if (t >= 1) {
                 printerGroup.position.copy(basePrinterPos);
@@ -961,16 +971,15 @@ function animate() {
                 spawnCelebrationParticles(job.flyStart, particleColor, job.item.tier === 'vip' ? 42 : 22);
             }
         } else if (job.phase === 'flying') {
-            job.progress += dt / 0.75;
+            job.progress += dt / 0.8;
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
             const destWorld = new THREE.Vector3(0.45, 3.25, -1.7);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
-            job.mesh.position.y += Math.sin(t * Math.PI) * 0.55;
             job.mesh.rotation.x = THREE.MathUtils.lerp(-0.04, 0, smooth);
             job.mesh.rotation.y = THREE.MathUtils.lerp(job.baseYaw, 0, smooth);
-            job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.16;
+            job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.12;
             job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.82, smooth));
 
             if (t >= 1) {
