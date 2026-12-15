@@ -59,6 +59,16 @@ body {
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
+.brand-pill.paused {
+    border-color: rgba(255, 193, 7, 0.85);
+}
+
+.brand-pill.paused .rec-dot {
+    background: #ffb700;
+    box-shadow: 0 0 10px #ffb700;
+    animation: none;
+}
+
 .rec-dot {
     width: 8px;
     height: 8px;
@@ -104,7 +114,12 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s ease;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.btn-icon.active-state {
+    border-color: #ffb700;
+    box-shadow: 0 0 12px rgba(255, 183, 0, 0.4);
 }
 
 .btn-icon:active {
