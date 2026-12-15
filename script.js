@@ -47,13 +47,14 @@ const recentStandardUsers = new Map();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1020);
-scene.fog = new THREE.FogExp2(0x0d1020, 0.024);
+scene.fog = new THREE.FogExp2(0x0d1020, 0.022);
 
 function getCameraConfig() {
     const portrait = window.innerHeight > window.innerWidth;
     return {
-        fov: portrait ? 54 : 44,
-        pos: [0, portrait ? 3.8 : 3.5, portrait ? 10.6 : 8.6]
+        fov: portrait ? 56 : 45,
+        pos: [0, portrait ? 4.3 : 3.9, portrait ? 11.6 : 9.4],
+        targetY: portrait ? 1.85 : 1.75
     };
 }
 
@@ -79,11 +80,11 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
-controls.minDistance = 5.2;
-controls.maxDistance = 14.5;
+controls.minDistance = 5.5;
+controls.maxDistance = 15.5;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.minPolarAngle = Math.PI * 0.15;
-controls.target.set(0, 1.45, -0.3);
+controls.target.set(0, initialCam.targetY, -0.4);
 controls.update();
 
 // --- 2. ILUMINAÇÃO DE ESTÚDIO ---
@@ -135,7 +136,6 @@ neonRing.rotation.x = -Math.PI / 2;
 neonRing.position.y = 0.01;
 scene.add(neonRing);
 
-// Partículas suaves de estúdio ao fundo
 const moteGeo = new THREE.SphereGeometry(0.025, 8, 8);
 for (let i = 0; i < 24; i++) {
     const moteMat = new THREE.MeshBasicMaterial({
@@ -301,26 +301,26 @@ const powerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24)
 powerBtn.position.set(0.65, 1.6, 0.72);
 printerGroup.add(powerBtn);
 
-// --- 5. VARAL 3D AMPLO E BEM ESPAÇADO ---
+// --- 5. VARAL 3D ELEVADO E LIVRE DA IMPRESSORA ---
 const lineGroup = new THREE.Group();
-lineGroup.position.set(0, 3.25, -2.35);
+lineGroup.position.set(0, 4.15, -2.55);
 scene.add(lineGroup);
 
-const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 3.8, 16);
+const poleGeo = new THREE.CylinderGeometry(0.055, 0.055, 4.5, 16);
 const leftPole = new THREE.Mesh(poleGeo, darkTrimMat);
-leftPole.position.set(-4.2, -1.7, 0);
+leftPole.position.set(-4.35, -2.05, 0);
 lineGroup.add(leftPole);
 
 const rightPole = new THREE.Mesh(poleGeo, darkTrimMat);
-rightPole.position.set(4.2, -1.7, 0);
+rightPole.position.set(4.35, -2.05, 0);
 lineGroup.add(rightPole);
 
 const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-4.2, 0.18, 0),
-    new THREE.Vector3(-2.1, -0.06, 0),
-    new THREE.Vector3(0, -0.14, 0),
-    new THREE.Vector3(2.1, -0.06, 0),
-    new THREE.Vector3(4.2, 0.18, 0)
+    new THREE.Vector3(-4.35, 0.16, 0),
+    new THREE.Vector3(-2.15, -0.05, 0),
+    new THREE.Vector3(0, -0.12, 0),
+    new THREE.Vector3(2.15, -0.05, 0),
+    new THREE.Vector3(4.35, 0.16, 0)
 ]);
 const ropeGeo = new THREE.TubeGeometry(curve, 48, 0.02, 8, false);
 const ropeMat = new THREE.MeshStandardMaterial({
@@ -395,53 +395,51 @@ async function createPolaroidTexture(item) {
     ctx.fillRect(0, 0, 512, 640);
 
     ctx.fillStyle = '#141622';
-    ctx.fillRect(34, 30, 444, 412);
+    ctx.fillRect(34, 30, 444, 404);
 
     const img = await loadImageSafe(item.foto);
     if (img) {
-        ctx.drawImage(img, 34, 30, 444, 412);
+        ctx.drawImage(img, 34, 30, 444, 404);
     } else {
         ctx.fillStyle = '#2b2f45';
-        ctx.fillRect(34, 30, 444, 412);
+        ctx.fillRect(34, 30, 444, 404);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 120px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(item.nome.slice(1, 3).toUpperCase(), 256, 275);
+        ctx.fillText(item.nome.slice(1, 3).toUpperCase(), 256, 270);
     }
 
-    const vignette = ctx.createRadialGradient(256, 236, 130, 256, 236, 300);
+    const vignette = ctx.createRadialGradient(256, 232, 130, 256, 232, 300);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
     vignette.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vignette;
-    ctx.fillRect(34, 30, 444, 412);
+    ctx.fillRect(34, 30, 444, 404);
 
-    // Selo do evento
     ctx.fillStyle = item.tier === 'vip' ? '#111111' : 'rgba(15, 15, 25, 0.88)';
-    ctx.fillRect(392, 376, 74, 54);
+    ctx.fillRect(392, 370, 74, 54);
     ctx.font = '32px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(item.badge, 429, 414);
+    ctx.fillText(item.badge, 429, 408);
 
-    // Faixa destacada do @usuario
     ctx.fillStyle = item.tier === 'vip' ? '#1a1204' : '#0f172a';
-    ctx.fillRect(30, 454, 452, 86);
+    ctx.fillRect(28, 448, 456, 94);
 
     const accent = item.tier === 'vip' ? '#ffd700' : (item.tier === 'rose' ? '#ff4d8d' : '#00e5ff');
     ctx.strokeStyle = accent;
     ctx.lineWidth = 5;
-    ctx.strokeRect(32, 456, 448, 82);
+    ctx.strokeRect(30, 450, 452, 90);
 
     ctx.fillStyle = item.tier === 'vip' ? '#ffd700' : '#ffffff';
-    ctx.font = '900 44px "Segoe UI", sans-serif';
+    ctx.font = '900 46px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    const displayName = truncateText(ctx, item.nome, 420);
-    ctx.fillText(displayName, 256, 512);
+    const displayName = truncateText(ctx, item.nome, 424);
+    ctx.fillText(displayName, 256, 510);
 
     const tierLabel = item.tier === 'vip' ? 'SUPER VIP' : (item.tier === 'rose' ? 'NEON ROSE' : 'CLASSIC');
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     ctx.fillStyle = item.tier === 'vip' ? '#3b2400' : '#334155';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText(`${tierLabel} • ${hora}`, 256, 580);
+    ctx.fillText(`${tierLabel} • ${hora}`, 256, 582);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -655,11 +653,11 @@ function layoutClothesline() {
 
     linePolaroids.forEach((entry, idx) => {
         const ratio = count === 1 ? 0.5 : idx / (count - 1);
-        const t = 0.14 + ratio * 0.72;
+        const t = 0.13 + ratio * 0.74;
         const pt = curve.getPoint(t);
-        const zOffset = 0.08 + (idx % 2) * 0.04;
-        entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58, zOffset);
-        entry.mesh.scale.setScalar(0.68);
+        const zOffset = 0.1 + (idx % 2) * 0.04;
+        entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.64, zOffset);
+        entry.mesh.scale.setScalar(0.78);
         entry.mesh.rotation.set(0, 0, 0);
     });
 }
@@ -751,12 +749,12 @@ function animate() {
             const t = Math.min(job.progress, 1);
             const smooth = t * t * (3 - 2 * t);
 
-            const destWorld = new THREE.Vector3(-3.1, 2.6, -2.25);
+            const destWorld = new THREE.Vector3(-3.3, 3.5, -2.45);
             job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
             job.mesh.position.y += Math.sin(t * Math.PI) * 0.85;
             job.mesh.rotation.x = THREE.MathUtils.lerp(-Math.PI * 0.42, 0, smooth);
             job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.25;
-            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.68, smooth));
+            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.78, smooth));
 
             if (t >= 1) {
                 scene.remove(job.mesh);
@@ -764,7 +762,6 @@ function animate() {
 
                 totalImpressas++;
                 isPrinting = false;
-                const finishedTier = job.item.tier;
                 activePrintJob = null;
 
                 ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
@@ -868,6 +865,8 @@ window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    controls.target.set(0, camCfg.targetY, -0.4);
+    controls.update();
 });
 
 document.querySelectorAll('.btn-sim').forEach((btn) => {
