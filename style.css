@@ -45,9 +45,9 @@ body {
 }
 
 .brand-pill {
-    background: rgba(15, 15, 25, 0.78);
+    background: rgba(15, 15, 25, 0.82);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 184, 0, 0.4);
+    border: 1px solid rgba(255, 184, 0, 0.45);
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 11px;
@@ -81,9 +81,9 @@ body {
 }
 
 .counter-badge {
-    background: rgba(15, 15, 25, 0.82);
+    background: rgba(15, 15, 25, 0.85);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 215, 0, 0.5);
+    border: 1px solid rgba(255, 215, 0, 0.55);
     color: #ffd700;
     padding: 6px 12px;
     border-radius: 999px;
@@ -111,7 +111,7 @@ body {
     transform: scale(0.92);
 }
 
-/* Título Flutuante */
+/* Título Flutuante com alto contraste */
 .stage-callout {
     position: fixed;
     top: 56px;
@@ -124,20 +124,20 @@ body {
 }
 
 .stage-callout h1 {
-    font-size: clamp(18px, 4.8vw, 26px);
+    font-size: clamp(19px, 4.8vw, 27px);
     font-weight: 900;
     letter-spacing: 1px;
-    background: linear-gradient(180deg, #ffffff 15%, #ffd27d 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 3px 12px rgba(255, 153, 0, 0.45));
+    color: #fff6d6;
+    text-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.95),
+        0 0 22px rgba(255, 174, 0, 0.55);
 }
 
 .stage-callout p {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.85);
-    margin-top: 2px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    color: #f1f5f9;
+    margin-top: 3px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
 }
 
 /* Painel Inferior */
@@ -148,7 +148,7 @@ body {
     transform: translateX(-50%);
     width: calc(100% - 24px);
     max-width: 480px;
-    background: rgba(14, 14, 24, 0.85);
+    background: rgba(14, 14, 24, 0.88);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 174, 0, 0.45);
     border-radius: 18px;
