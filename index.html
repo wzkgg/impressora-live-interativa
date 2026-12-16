@@ -189,6 +189,11 @@
                     if (typeof lp.setDemoMode === 'function') lp.setDemoMode(false);
                     if (typeof lp.clearQueue === 'function') lp.clearQueue();
                     if (typeof lp.connectSocket === 'function') lp.connectSocket(WS_URL);
+
+                    const demoBtn = document.getElementById('toggle-demo');
+                    if (demoBtn && demoBtn.classList.contains('active')) {
+                        demoBtn.click();
+                    }
                 } catch (err) {
                     console.warn('⚠️ Erro ao inicializar LivePrinter:', err?.message || err);
                 }
