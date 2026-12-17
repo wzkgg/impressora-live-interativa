@@ -31,6 +31,15 @@ body {
     height: 100% !important;
 }
 
+.hud-auto-hide {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+body.hud-hidden .hud-auto-hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* HUD Superior */
 .hud-top {
     position: fixed;
@@ -41,6 +50,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     pointer-events: none;
 }
 
@@ -67,10 +77,6 @@ body {
     background: #ffb700;
     box-shadow: 0 0 10px #ffb700;
     animation: none;
-}
-
-.brand-pill.demo-active {
-    border-color: rgba(0, 229, 255, 0.75);
 }
 
 .rec-dot {
@@ -121,11 +127,6 @@ body {
     transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.btn-icon.active-state {
-    border-color: #00e5ff;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
-}
-
 .btn-icon.paused-state {
     border-color: #ffb700;
     box-shadow: 0 0 12px rgba(255, 183, 0, 0.45);
@@ -135,121 +136,24 @@ body {
     transform: scale(0.92);
 }
 
-/* Título Flutuante com alto contraste */
-.stage-callout {
-    position: fixed;
-    top: 56px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 8;
-    text-align: center;
-    width: 92%;
-    pointer-events: none;
-}
-
-.stage-callout h1 {
-    font-size: clamp(19px, 4.8vw, 27px);
-    font-weight: 900;
-    letter-spacing: 1px;
-    color: #fff6d6;
-    text-shadow:
-        0 2px 10px rgba(0, 0, 0, 0.95),
-        0 0 22px rgba(255, 174, 0, 0.55);
-}
-
-.stage-callout p {
-    font-size: 12px;
-    color: #f1f5f9;
-    margin-top: 3px;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
-}
-
-/* Painel Inferior */
-.controls-panel {
+/* Status inferior discreto */
+.queue-status-pill {
     position: fixed;
     bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
-    width: calc(100% - 24px);
-    max-width: 480px;
-    background: rgba(14, 15, 26, 0.88);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 174, 0, 0.45);
-    border-radius: 18px;
-    padding: 12px;
-    z-index: 12;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
-    transition: transform 0.3s ease, opacity 0.3s ease;
-}
-
-.controls-panel.hidden {
-    transform: translate(-50%, 140%);
-    opacity: 0;
-    pointer-events: none;
-}
-
-.controls-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: #ffb700;
-    margin-bottom: 9px;
-}
-
-.queue-status {
+    z-index: 10;
+    background: rgba(14, 15, 26, 0.84);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 229, 255, 0.35);
     color: #00e5ff;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
     font-weight: 800;
-}
-
-.controls-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
-.btn-sim {
-    border: none;
-    border-radius: 12px;
-    padding: 10px 6px;
-    color: #ffffff;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-    transition: transform 0.14s ease;
-}
-
-.btn-sim:active {
-    transform: scale(0.95);
-}
-
-.btn-title {
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.btn-sub {
-    font-size: 10px;
-    opacity: 0.92;
-}
-
-.btn-sim.comentario {
-    background: linear-gradient(135deg, #00b862 0%, #007a40 100%);
-}
-
-.btn-sim.rosa {
-    background: linear-gradient(135deg, #ff3b7f 0%, #b8114d 100%);
-}
-
-.btn-sim.vip {
-    background: linear-gradient(135deg, #ffb700 0%, #d96b00 100%);
-    color: #140c00;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 /* Flash de Estúdio */
