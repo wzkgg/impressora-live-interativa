@@ -488,12 +488,12 @@ ledStatus.position.set(0.98, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
 const lineGroup = new THREE.Group();
-lineGroup.position.set(0, 2.35, -1.55);
+lineGroup.position.set(0, 2.55, -1.45);
 scene.add(lineGroup);
 
 const poleSpanX = 2.35;
-const footBottomLocalY = -2.35;
-const poleTopLocalY = 1.65;
+const footBottomLocalY = -2.55;
+const poleTopLocalY = 1.55;
 const poleHeight = poleTopLocalY - footBottomLocalY;
 const poleCenterY = (footBottomLocalY + poleTopLocalY) * 0.5;
 
@@ -549,8 +549,8 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     return wireCurve;
 }
 
-const topWireCurve = buildClotheslineWire(0.88, -0.02, poleSpanX, 0.11);
-const bottomWireCurve = buildClotheslineWire(-0.35, -0.02, poleSpanX, 0.11);
+const topWireCurve = buildClotheslineWire(0.82, -0.02, poleSpanX, 0.11);
+const bottomWireCurve = buildClotheslineWire(-0.28, -0.02, poleSpanX, 0.11);
 
 function sanitizeHandle(rawName) {
     const clean = String(rawName || '')
@@ -879,33 +879,42 @@ async function processNextPrint() {
     };
 }
 
-function layoutClothesline() {
+function getClotheslineSlotWorldTarget(index, totalCount) {
     lineGroup.updateMatrixWorld(true);
+    const topCount = Math.min(totalCount, 3);
+    const bottomCount = Math.max(0, totalCount - 3);
+    const cardScale = totalCount <= 3 ? 0.8 : 0.72;
+
+    let localTarget;
+    if (index < topCount) {
+        const ratio = topCount === 1 ? 0.5 : index / (topCount - 1);
+        const t = 0.25 + ratio * 0.5;
+        const pt = topWireCurve.getPoint(t);
+        localTarget = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.08);
+    } else {
+        const bIdx = index - topCount;
+        const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
+        const t = 0.25 + ratio * 0.5;
+        const pt = bottomWireCurve.getPoint(t);
+        localTarget = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.08);
+    }
+
+    return {
+        worldPos: lineGroup.localToWorld(localTarget),
+        scale: cardScale,
+        yaw: (index % 2 === 0 ? -1 : 1) * (0.04 + (index % 3) * 0.015)
+    };
+}
+
+function layoutClothesline() {
     const count = linePolaroids.length;
     if (count === 0) return;
 
-    const topCount = Math.min(count, 3);
-    const bottomCount = Math.max(0, count - 3);
-    const cardScale = count <= 3 ? 0.82 : 0.74;
-
     linePolaroids.forEach((entry, idx) => {
-        let localTarget;
-        if (idx < topCount) {
-            const ratio = topCount === 1 ? 0.5 : idx / (topCount - 1);
-            const t = 0.25 + ratio * 0.5;
-            const pt = topWireCurve.getPoint(t);
-            localTarget = new THREE.Vector3(pt.x, pt.y - 0.55 * cardScale, pt.z + 0.05);
-            entry.mesh.scale.setScalar(cardScale);
-        } else {
-            const bIdx = idx - topCount;
-            const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
-            const t = 0.25 + ratio * 0.5;
-            const pt = bottomWireCurve.getPoint(t);
-            localTarget = new THREE.Vector3(pt.x, pt.y - 0.55 * cardScale, pt.z + 0.05);
-            entry.mesh.scale.setScalar(cardScale);
-        }
-        entry.targetPos = lineGroup.localToWorld(localTarget);
-        entry.targetYaw = (idx % 2 === 0 ? -1 : 1) * (0.04 + (idx % 3) * 0.015);
+        const slot = getClotheslineSlotWorldTarget(idx, count);
+        entry.targetPos = slot.worldPos;
+        entry.targetScale = slot.scale;
+        entry.targetYaw = slot.yaw;
     });
 }
 
@@ -931,6 +940,7 @@ function attachPolaroidToLine(mesh, item) {
         mesh,
         item,
         targetPos: mesh.position.clone(),
+        targetScale: 0.8,
         targetYaw: 0,
         swayPhase: Math.random() * Math.PI * 2
     });
@@ -1123,18 +1133,21 @@ function animate() {
             activePrintJob.mesh.rotation.x = -0.12 * (1 - ease);
 
             if (t >= 1) {
+                const nextSlot = getClotheslineSlotWorldTarget(linePolaroids.length, Math.min(linePolaroids.length + 1, MAX_LINE_PHOTOS));
                 activePrintJob.phase = 'flying';
                 activePrintJob.progress = 0;
                 activePrintJob.flyStartPos = activePrintJob.mesh.position.clone();
-                activePrintJob.flyTargetPos = new THREE.Vector3(0, 2.35, -1.50);
+                activePrintJob.flyTargetPos = nextSlot.worldPos;
+                activePrintJob.flyTargetScale = nextSlot.scale;
             }
         } else if (activePrintJob.phase === 'flying') {
             activePrintJob.progress += dt / 0.85;
             const t = Math.min(activePrintJob.progress, 1);
             const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
             activePrintJob.mesh.position.lerpVectors(activePrintJob.flyStartPos, activePrintJob.flyTargetPos, ease);
-            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.25;
-            activePrintJob.mesh.scale.setScalar(1 - 0.18 * ease);
+            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.22;
+            const targetScale = activePrintJob.flyTargetScale || 0.8;
+            activePrintJob.mesh.scale.setScalar(1 - (1 - targetScale) * ease);
 
             if (t >= 1) {
                 finalizePrintJob(activePrintJob);
@@ -1146,6 +1159,10 @@ function animate() {
         const entry = linePolaroids[i];
         if (entry.targetPos) {
             entry.mesh.position.lerp(entry.targetPos, Math.min(1, dt * 6));
+        }
+        if (typeof entry.targetScale === 'number') {
+            const nextScale = THREE.MathUtils.lerp(entry.mesh.scale.x, entry.targetScale, Math.min(1, dt * 6));
+            entry.mesh.scale.setScalar(nextScale);
         }
         entry.mesh.rotation.z = Math.sin(elapsed * 1.8 + entry.swayPhase) * 0.045;
         entry.mesh.rotation.y = entry.targetYaw || 0;
