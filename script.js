@@ -2,37 +2,17 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js/+esm';
 
-const nomesExemplo = [
-    "Pedro_Live", "Mariana.Silva", "Gamer_BR", "Lucas_01", "Ana_Paula",
-    "Danilo_King", "Renata_Games", "Thiago_Menezes", "Bia_Flores", "Arthur_CR",
-    "Bruna_Tiktok", "Caique_Live", "Karol_Show", "Felipe_Z", "Camila_M"
-];
-
-const avataresExemplo = [
-    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=256&auto=format&fit=crop&q=80",
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=256&auto=format&fit=crop&q=80"
-];
-
 const TIER_PRIORITY = { vip: 3, rose: 2, standard: 1 };
 const STANDARD_COOLDOWN_MS = 15000;
 const INTER_PRINT_DELAY_MS = 650;
 const MAX_LINE_PHOTOS = 6;
-const DEMO_INTERVAL_MS = 4800;
 const AVATAR_TIMEOUT_MS = 2500;
 
 let totalImpressas = 0;
 let isPrinting = false;
 let isPaused = false;
-let isDemoMode = false;
 let audioCtx = null;
 let cooldownTimer = null;
-let demoTimer = null;
 let activeSocket = null;
 let socketReconnectTimer = null;
 
@@ -480,6 +460,10 @@ const oledScreenMesh = new THREE.Mesh(
 oledScreenMesh.position.z = 0.038;
 oledGroup.add(oledScreenMesh);
 
+function truncateTextOled(text) {
+    return text.length > 14 ? `${text.slice(0, 13)}…` : text;
+}
+
 function updateOled(statusText, subText, accentColor = '#00e5ff') {
     oledCtx.fillStyle = '#050a14';
     oledCtx.fillRect(0, 0, 256, 128);
@@ -526,7 +510,6 @@ lineGroup.position.set(0, 3.85, -1.85);
 scene.add(lineGroup);
 
 const poleSpanX = 2.35;
-// Base do pé assentada em y = 0 do mundo (lineGroup.y = 3.85 -> footBottomLocalY = -3.85)
 const footBottomLocalY = -3.85;
 const poleTopLocalY = 2.05;
 const poleHeight = poleTopLocalY - footBottomLocalY;
@@ -601,18 +584,16 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
     return wireCurve;
 }
 
-// Cordas posicionadas mais para cima no varal
 const topWireCurve = buildClotheslineWire(0.88, -0.02, poleSpanX, 0.11);
 const bottomWireCurve = buildClotheslineWire(-0.72, -0.02, poleSpanX, 0.11);
 
 // --- 8. SANITIZAÇÃO E GERADOR DE TEXTURA DA POLAROID ---
 function sanitizeHandle(rawName) {
-    const clean = String(rawName || 'Espectador')
+    const clean = String(rawName || '')
         .replace(/[\r\n]+/g, ' ')
         .trim()
         .replace(/^@+/, '');
-    const safe = clean || 'Espectador';
-    return `@${safe}`;
+    return clean ? `@${clean}` : '';
 }
 
 function truncateText(ctx, text, maxWidth) {
@@ -846,8 +827,10 @@ function pruneCooldownMap(now = Date.now()) {
 
 function updateQueueUI() {
     const nextLabel = queue.length > 0 ? ` • Próximo: ${truncateTextOled(queue[0].nome)}` : '';
-    document.getElementById('queue-status').textContent = `Fila: ${queue.length}${nextLabel}`;
-    document.getElementById('total-printed').textContent = `${totalImpressas} FOTOS`;
+    const queueEl = document.getElementById('queue-status');
+    const totalEl = document.getElementById('total-printed');
+    if (queueEl) queueEl.textContent = `Fila: ${queue.length}${nextLabel}`;
+    if (totalEl) totalEl.textContent = `${totalImpressas} FOTOS`;
     if (!isPrinting) setIdleOled();
 }
 
@@ -864,14 +847,21 @@ function insertByPriority(entry) {
     }
 }
 
+function isHostUsername(name) {
+    const hostRaw = localStorage.getItem('live_printer_target_user') || '';
+    const hostClean = String(hostRaw).replace(/^@+/, '').trim().toLowerCase();
+    const userClean = String(name || '').replace(/^@+/, '').trim().toLowerCase();
+    return Boolean(hostClean && userClean && hostClean === userClean);
+}
+
 function enqueuePrint(tier = 'standard', badge = '💬', customName = null, customPhoto = null) {
     getAudioContext();
 
     const validTier = TIER_PRIORITY[tier] ? tier : 'standard';
-    const nome = sanitizeHandle(
-        customName || nomesExemplo[Math.floor(Math.random() * nomesExemplo.length)]
-    );
-    const foto = customPhoto || avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
+    const nome = sanitizeHandle(customName);
+    const foto = customPhoto || '';
+
+    if (!nome || !foto || isHostUsername(nome)) return false;
 
     const now = Date.now();
     pruneCooldownMap(now);
@@ -888,7 +878,7 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
         nome,
         foto,
         tier: validTier,
-        badge: badge || (validTier === 'vip' ? '👑' : validTier === 'rose' ? '🌹' : '💬')
+        badge: badge || (validTier === 'vip' ? '👑' : (validTier === 'rose' ? '🌹' : '💬'))
     });
 
     updateQueueUI();
@@ -956,85 +946,191 @@ async function processNextPrint() {
     };
 }
 
-function truncateTextOled(text) {
-    return text.length > 14 ? `${text.slice(0, 13)}…` : text;
+function getClotheslineSlotWorldTarget(index, totalCount) {
+    lineGroup.updateMatrixWorld(true);
+    const topCount = Math.min(totalCount, 3);
+    const bottomCount = Math.max(0, totalCount - 3);
+    const cardScale = totalCount <= 3 ? 0.86 : 0.78;
+
+    let localTarget;
+    if (index < topCount) {
+        const ratio = topCount === 1 ? 0.5 : index / (topCount - 1);
+        const t = 0.2 + ratio * 0.6;
+        const pt = topWireCurve.getPoint(t);
+        localTarget = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+    } else {
+        const bIdx = index - topCount;
+        const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
+        const t = 0.2 + ratio * 0.6;
+        const pt = bottomWireCurve.getPoint(t);
+        localTarget = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+    }
+
+    return {
+        worldPos: lineGroup.localToWorld(localTarget),
+        scale: cardScale,
+        yaw: (index % 2 === 0 ? -1 : 1) * (0.04 + (index % 3) * 0.015)
+    };
 }
 
 function layoutClothesline() {
     const count = linePolaroids.length;
     if (count === 0) return;
 
-    const topCount = Math.min(count, 3);
-    const bottomCount = Math.max(0, count - 3);
-    const cardScale = count <= 3 ? 0.86 : 0.78;
-
     linePolaroids.forEach((entry, idx) => {
-        if (idx < topCount) {
-            const ratio = topCount === 1 ? 0.5 : idx / (topCount - 1);
-            const t = 0.2 + ratio * 0.6;
-            const pt = topWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
-            entry.mesh.scale.setScalar(cardScale);
-        } else {
-            const bIdx = idx - topCount;
-            const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
-            const t = 0.2 + ratio * 0.6;
-            const pt = bottomWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
-            entry.mesh.scale.setScalar(cardScale);
-        }
-        entry.mesh.rotation.set(0, 0, 0);
+        const slot = getClotheslineSlotWorldTarget(idx, count);
+        entry.targetPos = slot.worldPos;
+        entry.targetScale = slot.scale;
+        entry.targetYaw = slot.yaw;
     });
 }
 
-function disposePolaroidEntry(entry) {
-    if (!entry || !entry.mesh) return;
-    lineGroup.remove(entry.mesh);
-    entry.mesh.traverse((child) => {
-        if (child.geometry) child.geometry.dispose();
-        if (child.material) {
-            if (child.material.map) child.material.map.dispose();
-            child.material.dispose();
+function attachPolaroidToLine(mesh, item) {
+    if (linePolaroids.length >= MAX_LINE_PHOTOS) {
+        const oldest = linePolaroids.shift();
+        if (oldest?.mesh) {
+            scene.remove(oldest.mesh);
+            oldest.mesh.geometry?.dispose();
+            if (Array.isArray(oldest.mesh.material)) {
+                oldest.mesh.material.forEach((m) => {
+                    m.map?.dispose();
+                    m.dispose();
+                });
+            } else {
+                oldest.mesh.material?.map?.dispose();
+                oldest.mesh.material?.dispose();
+            }
         }
-    });
-}
-
-function attachToClothesline(cardMesh, tier) {
-    const clipMat = tier === 'vip' ? brushedGoldMat : (tier === 'rose' ? frontLightBarMat : brushedChromeMat);
-    const clip = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.22, 0.12),
-        clipMat
-    );
-    clip.position.set(0, 0.74, 0);
-    cardMesh.add(clip);
-
-    scene.updateMatrixWorld(true);
-    lineGroup.updateMatrixWorld(true);
-    lineGroup.worldToLocal(cardMesh.position);
-
-    lineGroup.add(cardMesh);
-    linePolaroids.unshift({
-        mesh: cardMesh,
-        swayOffset: Math.random() * Math.PI * 2
-    });
-
-    if (linePolaroids.length > MAX_LINE_PHOTOS) {
-        const removed = linePolaroids.pop();
-        disposePolaroidEntry(removed);
     }
+
+    linePolaroids.push({
+        mesh,
+        item,
+        targetPos: mesh.position.clone(),
+        targetScale: 0.86,
+        targetYaw: 0,
+        swayPhase: Math.random() * Math.PI * 2
+    });
 
     layoutClothesline();
 }
 
-function scheduleNextPrint() {
-    if (cooldownTimer) clearTimeout(cooldownTimer);
-    cooldownTimer = setTimeout(() => {
-        cooldownTimer = null;
-        processNextPrint();
-    }, INTER_PRINT_DELAY_MS);
+function finalizePrintJob(job) {
+    totalImpressas += 1;
+    attachPolaroidToLine(job.mesh, job.item);
+
+    const flashEl = document.getElementById('flash');
+    if (flashEl) {
+        flashEl.classList.remove('active');
+        void flashEl.offsetWidth;
+        flashEl.classList.add('active');
+    }
+
+    playShutterSound();
+
+    if (job.item.tier === 'vip') {
+        spawnCelebrationParticles(job.mesh.position, 0xffd700, 34);
+    } else if (job.item.tier === 'rose') {
+        spawnCelebrationParticles(job.mesh.position, 0xff4d8d, 22);
+    }
+
+    slotGlowLight.intensity = 0;
+    ledStatusMat.color.setHex(0x00ff66);
+    topGlowStripMat.color.setHex(0xffb700);
+    isPrinting = false;
+    activePrintJob = null;
+    updateQueueUI();
+
+    if (!isPaused && queue.length > 0) {
+        clearTimeout(cooldownTimer);
+        cooldownTimer = setTimeout(() => {
+            processNextPrint();
+        }, INTER_PRINT_DELAY_MS);
+    }
 }
 
-// --- 12. LOOP DE ANIMAÇÃO ---
+function clearQueue() {
+    queue.length = 0;
+    updateQueueUI();
+}
+
+// --- 12. INTEGRAÇÃO WEBSOCKET (LIVE REAL) ---
+function handleIncomingLiveEvent(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.type && payload.type !== 'LIVE_PRINTER_EVENT') return;
+
+    const username = payload.username || payload.user || payload.uniqueId || '';
+    const avatar = payload.avatar || payload.foto || payload.profilePictureUrl || '';
+
+    if (!username || !avatar || typeof avatar !== 'string' || isHostUsername(username)) return;
+
+    const rawTier = String(payload.tier || '').toLowerCase();
+    const tier = rawTier === 'vip' ? 'vip' : (rawTier === 'rose' || rawTier === 'neon' ? 'rose' : 'standard');
+    const badge = payload.badge || (tier === 'vip' ? '👑' : (tier === 'rose' ? '🌹' : '💬'));
+
+    enqueuePrint(tier, badge, username, avatar);
+}
+
+function connectSocket(url = 'ws://localhost:8080') {
+    clearTimeout(socketReconnectTimer);
+    if (activeSocket && (activeSocket.readyState === WebSocket.OPEN || activeSocket.readyState === WebSocket.CONNECTING)) {
+        return activeSocket;
+    }
+
+    try {
+        const ws = new WebSocket(url);
+        activeSocket = ws;
+
+        ws.addEventListener('message', (ev) => {
+            try {
+                const data = JSON.parse(ev.data);
+                handleIncomingLiveEvent(data);
+            } catch {}
+        });
+
+        ws.addEventListener('close', () => {
+            if (activeSocket === ws) activeSocket = null;
+            socketReconnectTimer = setTimeout(() => connectSocket(url), 3000);
+        });
+
+        ws.addEventListener('error', () => {});
+        return ws;
+    } catch {
+        socketReconnectTimer = setTimeout(() => connectSocket(url), 3000);
+        return null;
+    }
+}
+
+// --- 13. CONTROLES DA INTERFACE ---
+const pauseBtnEl = document.getElementById('toggle-pause');
+if (pauseBtnEl) {
+    pauseBtnEl.addEventListener('click', () => {
+        isPaused = !isPaused;
+        pauseBtnEl.textContent = isPaused ? '▶️' : '⏸️';
+        setIdleOled();
+        if (!isPaused && !isPrinting && queue.length > 0) {
+            processNextPrint();
+        }
+    });
+}
+
+const hudBtnEl = document.getElementById('toggle-hud');
+if (hudBtnEl) {
+    hudBtnEl.addEventListener('click', () => {
+        document.body.classList.toggle('hud-hidden');
+    });
+}
+
+window.LivePrinter = {
+    enqueuePrint,
+    clearQueue,
+    connectSocket,
+    get socket() {
+        return activeSocket;
+    }
+};
+
+// --- 14. LOOP PRINCIPAL ---
 const clock = new THREE.Clock();
 
 function animate() {
@@ -1042,265 +1138,98 @@ function animate() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
 
-    controls.update();
-
-    if (slotGlowLight.intensity > 0.01) {
-        slotGlowLight.intensity = THREE.MathUtils.lerp(slotGlowLight.intensity, 0, dt * 6);
-    } else {
-        slotGlowLight.intensity = 0;
+    for (let i = 0; i < vibeBulbs.length; i++) {
+        const b = vibeBulbs[i];
+        const pulse = 0.85 + 0.15 * Math.sin(elapsed * b.speed + b.phase);
+        b.halo.material.opacity = 0.54 * pulse;
+        b.halo.scale.setScalar(1.12 * pulse);
     }
 
-    vibeBulbs.forEach((b) => {
-        const pulse = 0.86 + Math.sin(elapsed * b.speed + b.phase) * 0.14;
-        b.halo.material.opacity = 0.56 * pulse;
-        b.halo.scale.setScalar(1.15 * pulse);
-    });
-
-    ambientMotes.forEach((mote) => {
-        mote.position.y = mote.userData.baseY + Math.sin(elapsed * mote.userData.speed + mote.userData.phase) * 0.18;
-    });
+    for (let i = 0; i < ambientMotes.length; i++) {
+        const m = ambientMotes[i];
+        m.position.y = m.userData.baseY + Math.sin(elapsed * m.userData.speed + m.userData.phase) * 0.18;
+    }
 
     if (activePrintJob) {
-        const job = activePrintJob;
-
-        if (job.phase === 'ejecting') {
-            job.progress += dt / 1.75;
-            const t = Math.min(job.progress, 1);
-            const smooth = t * t * (3 - 2 * t);
-
-            printerGroup.position.x = basePrinterPos.x + Math.sin(elapsed * 55) * 0.002;
-            printerGroup.position.y = basePrinterPos.y + Math.cos(elapsed * 48) * 0.0015;
-            rollerFront.rotation.x += dt * 15;
-            rollerBack.rotation.x += dt * 15;
-
-            job.mesh.position.lerpVectors(job.startPos, job.ejectEndPos, smooth);
-            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.12, -0.04, smooth);
+        if (activePrintJob.phase === 'ejecting') {
+            activePrintJob.progress += dt / 1.45;
+            const t = Math.min(activePrintJob.progress, 1);
+            const ease = 1 - Math.pow(1 - t, 3);
+            activePrintJob.mesh.position.lerpVectors(activePrintJob.startPos, activePrintJob.ejectEndPos, ease);
+            activePrintJob.mesh.rotation.x = -0.12 * (1 - ease);
 
             if (t >= 1) {
-                printerGroup.position.copy(basePrinterPos);
-                job.phase = 'flying';
-                job.progress = 0;
-                job.flyStart = job.mesh.position.clone();
-
-                const flash = document.getElementById('flash');
-                flash.classList.add('active');
-                setTimeout(() => flash.classList.remove('active'), 130);
-                playShutterSound();
-
-                const particleColor = job.item.tier === 'vip' ? 0xffd700 : (job.item.tier === 'rose' ? 0xff4081 : 0x00e5ff);
-                spawnCelebrationParticles(job.flyStart, particleColor, job.item.tier === 'vip' ? 42 : 22);
+                const nextSlot = getClotheslineSlotWorldTarget(
+                    linePolaroids.length,
+                    Math.min(linePolaroids.length + 1, MAX_LINE_PHOTOS)
+                );
+                activePrintJob.phase = 'flying';
+                activePrintJob.progress = 0;
+                activePrintJob.flyStartPos = activePrintJob.mesh.position.clone();
+                activePrintJob.flyTargetPos = nextSlot.worldPos;
+                activePrintJob.flyTargetScale = nextSlot.scale;
             }
-        } else if (job.phase === 'flying') {
-            job.progress += dt / 0.8;
-            const t = Math.min(job.progress, 1);
-            const smooth = t * t * (3 - 2 * t);
-
-            const destWorld = new THREE.Vector3(0, 3.65, -1.8);
-            job.mesh.position.lerpVectors(job.flyStart, destWorld, smooth);
-            job.mesh.rotation.x = THREE.MathUtils.lerp(-0.04, 0, smooth);
-            job.mesh.rotation.y = THREE.MathUtils.lerp(job.baseYaw, 0, smooth);
-            job.mesh.rotation.z = Math.sin(t * Math.PI * 2) * 0.12;
-            job.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.82, smooth));
+        } else if (activePrintJob.phase === 'flying') {
+            activePrintJob.progress += dt / 0.85;
+            const t = Math.min(activePrintJob.progress, 1);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            activePrintJob.mesh.position.lerpVectors(activePrintJob.flyStartPos, activePrintJob.flyTargetPos, ease);
+            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.22;
+            const targetScale = activePrintJob.flyTargetScale || 0.86;
+            activePrintJob.mesh.scale.setScalar(1 - (1 - targetScale) * ease);
 
             if (t >= 1) {
-                scene.remove(job.mesh);
-                attachToClothesline(job.mesh, job.item.tier);
-
-                totalImpressas++;
-                isPrinting = false;
-                activePrintJob = null;
-
-                ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
-                topGlowStripMat.color.setHex(isPaused ? 0xffb700 : 0xffb700);
-                updateQueueUI();
-                scheduleNextPrint();
-                return;
+                finalizePrintJob(activePrintJob);
             }
         }
-    } else {
-        printerGroup.position.copy(basePrinterPos);
     }
 
-    linePolaroids.forEach((entry) => {
+    for (let i = 0; i < linePolaroids.length; i++) {
+        const entry = linePolaroids[i];
         if (entry.targetPos) {
-            entry.mesh.position.lerp(entry.targetPos, dt * 6);
+            entry.mesh.position.lerp(entry.targetPos, Math.min(1, dt * 6));
         }
-        entry.mesh.rotation.z = Math.sin(elapsed * 2.4 + entry.swayOffset) * 0.05;
-    });
+        if (typeof entry.targetScale === 'number') {
+            const nextScale = THREE.MathUtils.lerp(entry.mesh.scale.x, entry.targetScale, Math.min(1, dt * 6));
+            entry.mesh.scale.setScalar(nextScale);
+        }
+        entry.mesh.rotation.z = Math.sin(elapsed * 1.8 + entry.swayPhase) * 0.045;
+        entry.mesh.rotation.y = entry.targetYaw || 0;
+    }
 
     for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.userData.life -= dt * 1.15;
+        p.userData.life -= dt * 0.9;
+        if (p.userData.life <= 0) {
+            scene.remove(p);
+            p.geometry?.dispose();
+            p.material?.dispose();
+            particles.splice(i, 1);
+            continue;
+        }
         p.userData.vel.y -= 6.5 * dt;
         p.position.addScaledVector(p.userData.vel, dt);
         p.rotation.x += p.userData.rot.x * dt;
         p.rotation.y += p.userData.rot.y * dt;
         p.material.opacity = Math.max(0, p.userData.life);
-
-        if (p.userData.life <= 0) {
-            scene.remove(p);
-            p.material.dispose();
-            particles.splice(i, 1);
-        }
     }
 
+    controls.update();
     renderer.render(scene, camera);
 }
+
 animate();
-
-// --- 13. CONTROLES, MODO DEMO, WEBSOCKET E PONTE DE EVENTOS ---
-function syncHeaderBadges() {
-    const brandPill = document.getElementById('brand-pill');
-    const brandText = document.getElementById('brand-status-text');
-    brandPill.classList.toggle('paused', isPaused);
-    brandPill.classList.toggle('demo-active', !isPaused && isDemoMode);
-
-    if (isPaused) {
-        brandText.textContent = 'FILA PAUSADA';
-    } else if (isDemoMode) {
-        brandText.textContent = 'STUDIO 3D • AUTO DEMO';
-    } else {
-        brandText.textContent = 'STUDIO 3D LIVE';
-    }
-}
-
-function togglePauseState() {
-    isPaused = !isPaused;
-    const pauseBtn = document.getElementById('toggle-pause');
-    pauseBtn.textContent = isPaused ? '▶️' : '⏸️';
-    pauseBtn.classList.toggle('paused-state', isPaused);
-    syncHeaderBadges();
-
-    if (!isPrinting) {
-        ledStatusMat.color.setHex(isPaused ? 0xffb700 : 0x00ff66);
-        setIdleOled();
-        if (!isPaused) processNextPrint();
-    }
-}
-
-function triggerDemoStep() {
-    if (isPaused) return;
-    const roll = Math.random();
-    if (roll > 0.85) {
-        enqueuePrint('vip', '👑');
-    } else if (roll > 0.58) {
-        enqueuePrint('rose', '🌹');
-    } else {
-        enqueuePrint('standard', '💬');
-    }
-}
-
-function setDemoMode(enabled) {
-    isDemoMode = Boolean(enabled);
-    const demoBtn = document.getElementById('toggle-demo');
-    demoBtn.classList.toggle('active-state', isDemoMode);
-
-    if (demoTimer) {
-        clearInterval(demoTimer);
-        demoTimer = null;
-    }
-
-    if (isDemoMode) {
-        triggerDemoStep();
-        demoTimer = setInterval(triggerDemoStep, DEMO_INTERVAL_MS);
-    }
-    syncHeaderBadges();
-}
-
-function handleIncomingPayload(payload) {
-    if (!payload || typeof payload !== 'object') return;
-    if (payload.type === 'LIVE_PRINTER_EVENT' || payload.tier || payload.username) {
-        enqueuePrint(payload.tier, payload.badge, payload.username, payload.avatar);
-    } else if (payload.type === 'LIVE_PRINTER_PAUSE') {
-        if (Boolean(payload.paused) !== isPaused) togglePauseState();
-    } else if (payload.type === 'LIVE_PRINTER_DEMO') {
-        setDemoMode(Boolean(payload.enabled));
-    }
-}
-
-function connectWebSocket(url) {
-    if (socketReconnectTimer) {
-        clearTimeout(socketReconnectTimer);
-        socketReconnectTimer = null;
-    }
-    if (activeSocket) {
-        activeSocket.onclose = null;
-        activeSocket.close();
-        activeSocket = null;
-    }
-    if (!url) return;
-
-    try {
-        const ws = new WebSocket(url);
-        activeSocket = ws;
-
-        ws.onmessage = (event) => {
-            try {
-                const parsed = JSON.parse(event.data);
-                handleIncomingPayload(parsed);
-            } catch (_) {
-                // Ignora mensagens não-JSON
-            }
-        };
-
-        ws.onclose = () => {
-            activeSocket = null;
-            socketReconnectTimer = setTimeout(() => connectWebSocket(url), 4000);
-        };
-
-        ws.onerror = () => {
-            ws.close();
-        };
-    } catch (_) {
-        // Falha silenciosa para não interromper o estúdio 3D
-    }
-}
 
 window.addEventListener('resize', () => {
     const camCfg = getCameraConfig();
     camera.fov = camCfg.fov;
+    camera.position.set(...camCfg.pos);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+
     controls.target.set(camCfg.targetX, camCfg.targetY, -0.5);
     controls.update();
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 });
-
-document.querySelectorAll('.btn-sim').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        enqueuePrint(btn.dataset.tier, btn.dataset.badge);
-    });
-});
-
-document.getElementById('toggle-demo').addEventListener('click', () => {
-    setDemoMode(!isDemoMode);
-});
-
-document.getElementById('toggle-pause').addEventListener('click', togglePauseState);
-
-document.getElementById('toggle-hud').addEventListener('click', () => {
-    document.getElementById('controls-panel').classList.toggle('hidden');
-});
-
-window.addEventListener('message', (event) => {
-    handleIncomingPayload(event.data);
-});
-
-window.LivePrinter = {
-    pushEvent({ tier = 'standard', badge, username, avatar } = {}) {
-        return enqueuePrint(tier, badge, username, avatar);
-    },
-    setPaused(paused) {
-        if (Boolean(paused) !== isPaused) togglePauseState();
-    },
-    setDemoMode(enabled) {
-        setDemoMode(enabled);
-    },
-    clearQueue() {
-        queue.length = 0;
-        updateQueueUI();
-    },
-    connectSocket(url) {
-        connectWebSocket(url);
-    }
-};
