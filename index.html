@@ -4,7 +4,296 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Impressora de Fotos 3D — TikTok LIVE</title>
-    <link rel="stylesheet" href="./style.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0d0b08;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            background: #fff6dc;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        #flash.active {
+            animation: flashAnim 220ms ease-out forwards;
+        }
+
+        @keyframes flashAnim {
+            0% { opacity: 0.55; }
+            100% { opacity: 0; }
+        }
+
+        .hud {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        body.hud-hidden .hud {
+            opacity: 0;
+        }
+
+        body.hud-hidden #toggle-hud {
+            opacity: 0.45;
+            pointer-events: auto;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 16px;
+            left: 18px;
+            right: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .badge-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 17, 24, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+        }
+
+        .live-dot.connected {
+            background: #22c55e;
+            box-shadow: 0 0 10px #22c55e;
+        }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            pointer-events: auto;
+        }
+
+        .target-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(15, 17, 24, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            padding: 5px 8px 5px 12px;
+            border-radius: 999px;
+        }
+
+        .target-box span {
+            color: #94a3b8;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .target-box input {
+            width: 150px;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .btn-connect {
+            background: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-connect:hover {
+            background: #15803d;
+        }
+
+        .stat-pill {
+            background: rgba(15, 17, 24, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #fbbf24;
+        }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(15, 17, 24, 0.82);
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .icon-btn:hover,
+        .icon-btn.active {
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.18);
+        }
+
+        .header-center {
+            position: absolute;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            width: 100%;
+            max-width: 720px;
+            padding: 0 16px;
+        }
+
+        .header-center h1 {
+            font-size: clamp(20px, 3vw, 32px);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+        }
+
+        .header-center p {
+            margin-top: 4px;
+            font-size: 13px;
+            color: #cbd5e1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .bottom-panel {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(620px, calc(100% - 24px));
+            background: rgba(15, 17, 24, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border-radius: 18px;
+            padding: 12px 14px;
+            pointer-events: auto;
+        }
+
+        .panel-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        #queue-status {
+            color: #38bdf8;
+        }
+
+        .sim-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-sim {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 8px;
+            cursor: pointer;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+
+        .btn-sim:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+        }
+
+        .btn-sim:active {
+            transform: translateY(1px);
+        }
+
+        .btn-sim strong {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .btn-sim small {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        .btn-sim[data-tier="standard"] {
+            background: linear-gradient(135deg, #15803d, #22c55e);
+        }
+
+        .btn-sim[data-tier="rose"] {
+            background: linear-gradient(135deg, #be185d, #ec4899);
+        }
+
+        .btn-sim[data-tier="vip"] {
+            background: linear-gradient(135deg, #d97706, #fbbf24);
+            color: #111827;
+        }
+    </style>
 </head>
 <body>
     <div id="canvas-container"></div>
