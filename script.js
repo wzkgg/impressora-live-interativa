@@ -7,7 +7,10 @@ const STANDARD_COOLDOWN_MS = 15000;
 const INTER_PRINT_DELAY_MS = 650;
 const MAX_LINE_PHOTOS = 6;
 const AVATAR_TIMEOUT_MS = 2500;
-const WS_URL = 'ws://localhost:3001';
+const PC_LOCAL_IP = '192.168.1.3'; // <-- Coloque aqui o IPv4 do seu PC (ex: 192.168.0.25)
+const WS_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'ws://localhost:3001'
+    : `ws://${PC_LOCAL_IP}:3001`;
 
 const STORAGE_HANDLE_KEY = 'tiktok_live_target_handle';
 const STORAGE_HIDDEN_KEY = 'tiktok_live_control_hidden';
@@ -1153,7 +1156,7 @@ function connectWebSocket() {
 
     activeSocket.addEventListener('close', () => {
         activeSocket = null;
-        setStatus('Sem conexão com server.js (ws://localhost:3001).');
+        setStatus(`Sem conexão com server.js (${WS_URL}).`);
         clearTimeout(socketReconnectTimer);
         socketReconnectTimer = setTimeout(connectWebSocket, 4000);
     });
