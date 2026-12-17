@@ -7,6 +7,7 @@ const STANDARD_COOLDOWN_MS = 15000;
 const INTER_PRINT_DELAY_MS = 650;
 const MAX_LINE_PHOTOS = 6;
 const AVATAR_TIMEOUT_MS = 2500;
+const WS_URL = 'ws://localhost:3001';
 
 const STORAGE_HANDLE_KEY = 'tiktok_live_target_handle';
 const STORAGE_HIDDEN_KEY = 'tiktok_live_control_hidden';
@@ -1102,7 +1103,12 @@ function aplicarHandle() {
         username: limpo
     });
 
-    setStatus(enviado ? `Alvo @${limpo} enviado ao servidor.` : `Alvo @${limpo} salvo.`);
+    console.log('[LIVE] Aplicar @:', limpo, '| Enviado via WS:', enviado);
+    setStatus(
+        enviado
+            ? `Alvo @${limpo} enviado ao servidor.`
+            : `Alvo @${limpo} salvo (servidor WS desconectado).`
+    );
 }
 
 function connectWebSocket() {
@@ -1110,17 +1116,16 @@ function connectWebSocket() {
         return;
     }
 
-    const wsUrl = window.location.protocol === 'https:'
-        ? 'wss://localhost:3001'
-        : 'ws://localhost:3001';
-
     try {
-        activeSocket = new WebSocket(wsUrl);
-    } catch {
+        activeSocket = new WebSocket(WS_URL);
+    } catch (err) {
+        console.error('[WS] Falha ao instanciar WebSocket:', err);
+        setStatus('Falha ao criar conexão WebSocket.');
         return;
     }
 
     activeSocket.addEventListener('open', () => {
+        console.log('[WS] Conectado em', WS_URL);
         const salvo = normalizarHandle(localStorage.getItem(STORAGE_HANDLE_KEY) || '');
         if (salvo) {
             enviarComandoLive({ type: 'SET_TARGET_USER', username: salvo });
@@ -1141,13 +1146,14 @@ function connectWebSocket() {
 
         if (data.type === 'LIVE_PRINTER_EVENT') {
             enqueuePrint(data.tier, data.badge, data.username, data.avatarUrl);
-        } else if (data.type === 'TARGET_USER_STATUS' && data.username) {
-            setStatus(`Live ativa: @${normalizarHandle(data.username)}`);
+        } else if (data.type === 'TARGET_USER_STATUS') {
+            setStatus(data.username ? `Live ativa: @${normalizarHandle(data.username)}` : 'Conectado • Aguardando @');
         }
     });
 
     activeSocket.addEventListener('close', () => {
         activeSocket = null;
+        setStatus('Sem conexão com server.js (ws://localhost:3001).');
         clearTimeout(socketReconnectTimer);
         socketReconnectTimer = setTimeout(connectWebSocket, 4000);
     });
