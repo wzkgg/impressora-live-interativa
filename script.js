@@ -1026,3 +1026,161 @@ function connectSocket(url = 'ws://localhost:8080') {
 
         ws.addEventListener('message', (ev) => {
             try {
+                const data = JSON.parse(ev.data);
+                handleIncomingLiveEvent(data);
+            } catch {}
+        });
+
+        ws.addEventListener('close', () => {
+            if (activeSocket === ws) activeSocket = null;
+            socketReconnectTimer = setTimeout(() => connectSocket(url), 3000);
+        });
+
+        ws.addEventListener('error', () => {});
+        return ws;
+    } catch {
+        socketReconnectTimer = setTimeout(() => connectSocket(url), 3000);
+        return null;
+    }
+}
+
+document.querySelectorAll('.btn-sim').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const tier = btn.dataset.tier || 'standard';
+        const badge = btn.dataset.badge || '💬';
+        const nome = nomesExemplo[Math.floor(Math.random() * nomesExemplo.length)];
+        const foto = avataresExemplo[Math.floor(Math.random() * avataresExemplo.length)];
+        enqueuePrint(tier, badge, nome, foto);
+    });
+});
+
+const demoBtnEl = document.getElementById('toggle-demo');
+if (demoBtnEl) {
+    demoBtnEl.addEventListener('click', () => {
+        setDemoMode(!isDemoMode);
+    });
+}
+
+const pauseBtnEl = document.getElementById('toggle-pause');
+if (pauseBtnEl) {
+    pauseBtnEl.addEventListener('click', () => {
+        isPaused = !isPaused;
+        pauseBtnEl.textContent = isPaused ? '▶️' : '⏸️';
+        setIdleOled();
+        if (!isPaused && !isPrinting && queue.length > 0) {
+            processNextPrint();
+        }
+    });
+}
+
+const hudBtnEl = document.getElementById('toggle-hud');
+if (hudBtnEl) {
+    hudBtnEl.addEventListener('click', () => {
+        document.body.classList.toggle('hud-hidden');
+    });
+}
+
+window.LivePrinter = {
+    enqueuePrint,
+    setDemoMode,
+    clearQueue,
+    connectSocket,
+    get socket() {
+        return activeSocket;
+    }
+};
+
+setDemoMode(false);
+
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getElapsedTime();
+
+    for (let i = 0; i < vibeBulbs.length; i++) {
+        const b = vibeBulbs[i];
+        const pulse = 0.85 + 0.15 * Math.sin(elapsed * b.speed + b.phase);
+        b.halo.material.opacity = 0.54 * pulse;
+        b.halo.scale.setScalar(1.12 * pulse);
+    }
+
+    for (let i = 0; i < ambientMotes.length; i++) {
+        const m = ambientMotes[i];
+        m.position.y = m.userData.baseY + Math.sin(elapsed * m.userData.speed + m.userData.phase) * 0.18;
+    }
+
+    if (activePrintJob) {
+        if (activePrintJob.phase === 'ejecting') {
+            activePrintJob.progress += dt / 1.45;
+            const t = Math.min(activePrintJob.progress, 1);
+            const ease = 1 - Math.pow(1 - t, 3);
+            activePrintJob.mesh.position.lerpVectors(activePrintJob.startPos, activePrintJob.ejectEndPos, ease);
+            activePrintJob.mesh.rotation.x = -0.12 * (1 - ease);
+
+            if (t >= 1) {
+                activePrintJob.phase = 'flying';
+                activePrintJob.progress = 0;
+                activePrintJob.flyStartPos = activePrintJob.mesh.position.clone();
+                activePrintJob.flyTargetPos = new THREE.Vector3(0, 3.85, -1.80);
+            }
+        } else if (activePrintJob.phase === 'flying') {
+            activePrintJob.progress += dt / 0.85;
+            const t = Math.min(activePrintJob.progress, 1);
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            activePrintJob.mesh.position.lerpVectors(activePrintJob.flyStartPos, activePrintJob.flyTargetPos, ease);
+            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.35;
+            activePrintJob.mesh.scale.setScalar(1 - 0.18 * ease);
+
+            if (t >= 1) {
+                finalizePrintJob(activePrintJob);
+            }
+        }
+    }
+
+    for (let i = 0; i < linePolaroids.length; i++) {
+        const entry = linePolaroids[i];
+        if (entry.targetPos) {
+            entry.mesh.position.lerp(entry.targetPos, Math.min(1, dt * 6));
+        }
+        entry.mesh.rotation.z = Math.sin(elapsed * 1.8 + entry.swayPhase) * 0.045;
+        entry.mesh.rotation.y = entry.targetYaw || 0;
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.userData.life -= dt * 0.9;
+        if (p.userData.life <= 0) {
+            scene.remove(p);
+            p.geometry?.dispose();
+            p.material?.dispose();
+            particles.splice(i, 1);
+            continue;
+        }
+        p.userData.vel.y -= 6.5 * dt;
+        p.position.addScaledVector(p.userData.vel, dt);
+        p.rotation.x += p.userData.rot.x * dt;
+        p.rotation.y += p.userData.rot.y * dt;
+        p.material.opacity = Math.max(0, p.userData.life);
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+    const camCfg = getCameraConfig();
+    camera.fov = camCfg.fov;
+    camera.position.set(...camCfg.pos);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+
+    controls.target.set(camCfg.targetX, camCfg.targetY, -0.5);
+    controls.update();
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+});
