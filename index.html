@@ -5,158 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Impressora de Fotos 3D</title>
     <link rel="stylesheet" href="style.css" />
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #0d0b08;
-            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-            color: #f8fafc;
-        }
-
-        #canvas-container {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-        }
-
-        #flash {
-            position: fixed;
-            inset: 0;
-            background: #fff7df;
-            opacity: 0;
-            pointer-events: none;
-            z-index: 20;
-        }
-
-        #flash.active {
-            animation: shutterFlash 220ms ease-out;
-        }
-
-        @keyframes shutterFlash {
-            0% { opacity: 0.55; }
-            100% { opacity: 0; }
-        }
-
-        .hud {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 10;
-            transition: opacity 0.2s ease;
-        }
-
-        body.hud-hidden .hud-auto-hide {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .top-bar {
-            position: fixed;
-            top: 14px;
-            left: 14px;
-            right: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .pill {
-            pointer-events: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 14px;
-            border-radius: 999px;
-            background: rgba(15, 13, 10, 0.72);
-            border: 1px solid rgba(255, 200, 80, 0.22);
-            backdrop-filter: blur(8px);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-        }
-
-        .hud-controls {
-            pointer-events: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .icon-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 200, 80, 0.25);
-            background: rgba(15, 13, 10, 0.75);
-            color: #f8fafc;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            backdrop-filter: blur(8px);
-        }
-
-        .icon-btn:active {
-            transform: scale(0.95);
-        }
-
-        .bottom-status {
-            position: fixed;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 6px 14px;
-            border-radius: 999px;
-            background: rgba(15, 13, 10, 0.65);
-            border: 1px solid rgba(255, 200, 80, 0.16);
-            font-size: 12px;
-            font-weight: 600;
-            color: #e2e8f0;
-            white-space: nowrap;
-        }
-
-        /* Botão sempre visível para reexibir o HUD quando oculto */
-        #toggle-hud {
-            pointer-events: auto;
-        }
-    </style>
 </head>
 <body>
     <div id="canvas-container"></div>
-    <div id="flash"></div>
+    <div id="flash" class="camera-flash"></div>
 
-    <div class="hud">
-        <div class="top-bar">
-            <div class="pill hud-auto-hide">
-                <span id="queue-status">Fila: 0</span>
-            </div>
-
-            <div class="hud-controls">
-                <div class="pill hud-auto-hide">
-                    <span id="total-printed">0 FOTOS</span>
-                </div>
-                <button id="toggle-pause" class="icon-btn hud-auto-hide" type="button" title="Pausar / Retomar">⏸️</button>
-                <button id="toggle-hud" class="icon-btn" type="button" title="Esconder / Mostrar HUD">👁️</button>
-            </div>
+    <div class="hud-top">
+        <div id="live-pill" class="brand-pill hud-auto-hide">
+            <span class="rec-dot"></span>
+            <span id="live-status-text">LIVE PRINTER 3D</span>
         </div>
 
-        <div class="bottom-status hud-auto-hide">
-            Aguardando eventos da live...
+        <div class="hud-actions">
+            <div id="total-printed" class="counter-badge hud-auto-hide">0 FOTOS</div>
+            <button id="toggle-live-menu" class="btn-icon hud-auto-hide" type="button" title="Menu da Live">🎛️</button>
+            <button id="toggle-pause" class="btn-icon hud-auto-hide" type="button" title="Pausar / Retomar">⏸️</button>
+            <button id="toggle-hud" class="btn-icon" type="button" title="Esconder / Mostrar HUD">👁️</button>
         </div>
     </div>
+
+    <aside id="live-control-menu" class="live-menu hud-auto-hide is-collapsed" aria-label="Controle da Live">
+        <div class="live-menu-header">
+            <span>CONTROLE DA LIVE</span>
+            <div class="live-menu-header-actions">
+                <button id="hide-live-control-btn" class="mini-btn" type="button" title="Ocultar controle da tela">Ocultar</button>
+                <button id="close-live-menu" class="mini-btn" type="button" title="Fechar menu">✕</button>
+            </div>
+        </div>
+
+        <label class="live-field-label" for="tiktok-handle-input">Coloque o @ da live</label>
+        <div class="live-input-row">
+            <input
+                id="tiktok-handle-input"
+                class="live-input"
+                type="text"
+                placeholder="@nomedaliv"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+            />
+            <button id="connect-tiktok-btn" class="live-connect-btn" type="button">Conectar</button>
+        </div>
+
+        <div id="live-target-feedback" class="live-feedback">Aguardando @ da live...</div>
+
+        <div class="live-menu-actions">
+            <button id="menu-pause-btn" class="live-action-btn" type="button">Pausar / Retomar</button>
+            <button id="clear-queue-btn" class="live-action-btn danger" type="button">Limpar Fila</button>
+        </div>
+    </aside>
+
+    <button id="restore-live-control-btn" class="restore-control-chip hud-auto-hide" type="button" hidden>
+        + Mostrar @ da Live
+    </button>
+
+    <div id="queue-status" class="queue-status-pill hud-auto-hide">Fila: 0</div>
 
     <script type="module" src="script.js"></script>
 </body>
