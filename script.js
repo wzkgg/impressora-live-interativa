@@ -1288,7 +1288,7 @@ window.addEventListener('message', (event) => {
 
 window.LivePrinter = {
     pushEvent({ tier = 'standard', badge, username, avatar } = {}) {
-        return enqueuePrint(tier, badge, username, avatar);a
+        return enqueuePrint(tier, badge, username, avatar);
     },
     setPaused(paused) {
         if (Boolean(paused) !== isPaused) togglePauseState();
