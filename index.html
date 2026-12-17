@@ -1,56 +1,162 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Impressora 3D Studio - Live Interativa</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Impressora de Fotos 3D</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0d0b08;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #flash {
+            position: fixed;
+            inset: 0;
+            background: #fff7df;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        #flash.active {
+            animation: shutterFlash 220ms ease-out;
+        }
+
+        @keyframes shutterFlash {
+            0% { opacity: 0.55; }
+            100% { opacity: 0; }
+        }
+
+        .hud {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.2s ease;
+        }
+
+        body.hud-hidden .hud-auto-hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(15, 13, 10, 0.72);
+            border: 1px solid rgba(255, 200, 80, 0.22);
+            backdrop-filter: blur(8px);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .hud-controls {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 200, 80, 0.25);
+            background: rgba(15, 13, 10, 0.75);
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .bottom-status {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(15, 13, 10, 0.65);
+            border: 1px solid rgba(255, 200, 80, 0.16);
+            font-size: 12px;
+            font-weight: 600;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        /* Botão sempre visível para reexibir o HUD quando oculto */
+        #toggle-hud {
+            pointer-events: auto;
+        }
+    </style>
 </head>
 <body>
     <div id="canvas-container"></div>
-    <div class="camera-flash" id="flash"></div>
+    <div id="flash"></div>
 
-    <!-- HUD Superior -->
-    <header class="hud-top">
-        <div class="brand-pill" id="brand-pill">
-            <span class="rec-dot"></span>
-            <span id="brand-status-text">STUDIO 3D LIVE</span>
-        </div>
-        <div class="hud-actions">
-            <span class="counter-badge" id="total-printed">0 FOTOS</span>
-            <button class="btn-icon" id="toggle-demo" type="button" title="Simulação Automática Contínua">🤖</button>
-            <button class="btn-icon" id="toggle-pause" type="button" title="Pausar ou retomar fila">⏸️</button>
-            <button class="btn-icon" id="toggle-hud" type="button" title="Modo Live (Esconder controles)">👁️</button>
-        </div>
-    </header>
+    <div class="hud">
+        <div class="top-bar">
+            <div class="pill hud-auto-hide">
+                <span id="queue-status">Fila: 0</span>
+            </div>
 
-    <!-- Legenda Flutuante -->
-    <div class="stage-callout" id="stage-callout">
-        <h1>IMPRESSORA DE FOTOS 3D</h1>
-        <p>Comente seu @ para entrar no varal ou envie presentes para o modo especial!</p>
+            <div class="hud-controls">
+                <div class="pill hud-auto-hide">
+                    <span id="total-printed">0 FOTOS</span>
+                </div>
+                <button id="toggle-pause" class="icon-btn hud-auto-hide" type="button" title="Pausar / Retomar">⏸️</button>
+                <button id="toggle-hud" class="icon-btn" type="button" title="Esconder / Mostrar HUD">👁️</button>
+            </div>
+        </div>
+
+        <div class="bottom-status hud-auto-hide">
+            Aguardando eventos da live...
+        </div>
     </div>
-
-    <!-- Painel de Simulação -->
-    <section class="controls-panel" id="controls-panel">
-        <div class="controls-header">
-            <span>Painel de Disparo (Teste)</span>
-            <span class="queue-status" id="queue-status">Fila: 0</span>
-        </div>
-        <div class="controls-grid">
-            <button class="btn-sim comentario" type="button" data-tier="standard" data-badge="💬">
-                <span class="btn-title">💬 Comentário</span>
-                <span class="btn-sub">Polaroid Clássica</span>
-            </button>
-            <button class="btn-sim rosa" type="button" data-tier="rose" data-badge="🌹">
-                <span class="btn-title">🌹 Rosa</span>
-                <span class="btn-sub">Edição Neon</span>
-            </button>
-            <button class="btn-sim vip" type="button" data-tier="vip" data-badge="👑">
-                <span class="btn-title">👑 Super VIP</span>
-                <span class="btn-sub">Ouro + Partículas</span>
-            </button>
-        </div>
-    </section>
 
     <script type="module" src="script.js"></script>
 </body>
