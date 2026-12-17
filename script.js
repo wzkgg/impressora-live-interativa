@@ -488,12 +488,12 @@ ledStatus.position.set(0.98, 1.27, 0.62);
 printerGroup.add(ledStatus);
 
 const lineGroup = new THREE.Group();
-lineGroup.position.set(0, 3.85, -1.85);
+lineGroup.position.set(0, 2.35, -1.55);
 scene.add(lineGroup);
 
 const poleSpanX = 2.35;
-const footBottomLocalY = -3.85;
-const poleTopLocalY = 2.05;
+const footBottomLocalY = -2.35;
+const poleTopLocalY = 1.65;
 const poleHeight = poleTopLocalY - footBottomLocalY;
 const poleCenterY = (footBottomLocalY + poleTopLocalY) * 0.5;
 
@@ -550,7 +550,7 @@ function buildClotheslineWire(yOffset, zOffset, xSpan, sag) {
 }
 
 const topWireCurve = buildClotheslineWire(0.88, -0.02, poleSpanX, 0.11);
-const bottomWireCurve = buildClotheslineWire(-0.72, -0.02, poleSpanX, 0.11);
+const bottomWireCurve = buildClotheslineWire(-0.35, -0.02, poleSpanX, 0.11);
 
 function sanitizeHandle(rawName) {
     const clean = String(rawName || '')
@@ -812,7 +812,7 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
         nome,
         foto,
         tier: validTier,
-        badge: badge || (validTier === 'vip' ? '👑' : validTier === 'rose' ? '🌹' : '💬')
+        badge: badge || (validTier === 'vip' ? '👑' : (validTier === 'rose' ? '🌹' : '💬'))
     });
 
     updateQueueUI();
@@ -823,7 +823,7 @@ function enqueuePrint(tier = 'standard', badge = '💬', customName = null, cust
 function getSlotSlidePositions() {
     printerGroup.updateMatrixWorld(true);
     const startLocal = new THREE.Vector3(0, 1.05, -0.16);
-    const endLocal = new THREE.Vector3(0, 2.15, 0.04);
+    const endLocal = new THREE.Vector3(0, 2.05, 0.04);
 
     return {
         startPos: printerGroup.localToWorld(startLocal.clone()),
@@ -880,28 +880,31 @@ async function processNextPrint() {
 }
 
 function layoutClothesline() {
+    lineGroup.updateMatrixWorld(true);
     const count = linePolaroids.length;
     if (count === 0) return;
 
     const topCount = Math.min(count, 3);
     const bottomCount = Math.max(0, count - 3);
-    const cardScale = count <= 3 ? 0.86 : 0.78;
+    const cardScale = count <= 3 ? 0.82 : 0.74;
 
     linePolaroids.forEach((entry, idx) => {
+        let localTarget;
         if (idx < topCount) {
             const ratio = topCount === 1 ? 0.5 : idx / (topCount - 1);
-            const t = 0.2 + ratio * 0.6;
+            const t = 0.25 + ratio * 0.5;
             const pt = topWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+            localTarget = new THREE.Vector3(pt.x, pt.y - 0.55 * cardScale, pt.z + 0.05);
             entry.mesh.scale.setScalar(cardScale);
         } else {
             const bIdx = idx - topCount;
             const ratio = bottomCount === 1 ? 0.5 : bIdx / (bottomCount - 1);
-            const t = 0.22 + ratio * 0.56;
+            const t = 0.25 + ratio * 0.5;
             const pt = bottomWireCurve.getPoint(t);
-            entry.targetPos = new THREE.Vector3(pt.x, pt.y - 0.58 * cardScale, pt.z + 0.05);
+            localTarget = new THREE.Vector3(pt.x, pt.y - 0.55 * cardScale, pt.z + 0.05);
             entry.mesh.scale.setScalar(cardScale);
         }
+        entry.targetPos = lineGroup.localToWorld(localTarget);
         entry.targetYaw = (idx % 2 === 0 ? -1 : 1) * (0.04 + (idx % 3) * 0.015);
     });
 }
@@ -1123,14 +1126,14 @@ function animate() {
                 activePrintJob.phase = 'flying';
                 activePrintJob.progress = 0;
                 activePrintJob.flyStartPos = activePrintJob.mesh.position.clone();
-                activePrintJob.flyTargetPos = new THREE.Vector3(0, 3.85, -1.80);
+                activePrintJob.flyTargetPos = new THREE.Vector3(0, 2.35, -1.50);
             }
         } else if (activePrintJob.phase === 'flying') {
             activePrintJob.progress += dt / 0.85;
             const t = Math.min(activePrintJob.progress, 1);
             const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
             activePrintJob.mesh.position.lerpVectors(activePrintJob.flyStartPos, activePrintJob.flyTargetPos, ease);
-            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.35;
+            activePrintJob.mesh.position.y += Math.sin(t * Math.PI) * 0.25;
             activePrintJob.mesh.scale.setScalar(1 - 0.18 * ease);
 
             if (t >= 1) {
